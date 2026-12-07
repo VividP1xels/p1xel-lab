@@ -1,0 +1,7 @@
+<!DOCTYPE codename-engine-stage>
+<stage zoom="0.85" name="hallway" folder="stages/hallway/" startCamPosX="640" startCamPosY="450">
+	<sprite name="room" x="-750" y="-350" sprite="room" scroll="1"/>
+	<dad/>
+	<boyfriend/>
+	<sprite name="lamplight" x="-154" y="-106" sprite="lamplight" scroll="1"/>
+</stage>

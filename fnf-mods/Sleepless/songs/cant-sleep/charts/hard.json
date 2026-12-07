@@ -1,0 +1,1808 @@
+{
+	"strumLines": [
+		{
+			"characters": [
+				"bf-shadow"
+			],
+			"type": 0,
+			"position": "dad",
+			"visible": true,
+			"keyCount": 4,
+			"notes": [
+				{
+					"time": 8000,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 8250,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 8500,
+					"id": 3,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 9000,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 9250,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 9500,
+					"id": 2,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 10000,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 10250,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 10500,
+					"id": 2,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 11000,
+					"id": 0,
+					"sLen": 875,
+					"type": 0
+				},
+				{
+					"time": 16000,
+					"id": 0,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 16500,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 16750,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 17000,
+					"id": 0,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 17500,
+					"id": 1,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 18000,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 18250,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 18500,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 18750,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 19000,
+					"id": 0,
+					"sLen": 875,
+					"type": 0
+				},
+				{
+					"time": 24000,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 24250,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 24500,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 24750,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 25000,
+					"id": 0,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 25500,
+					"id": 1,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 26000,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 26250,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 26500,
+					"id": 3,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 27000,
+					"id": 1,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 27500,
+					"id": 0,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 32000,
+					"id": 1,
+					"sLen": 625,
+					"type": 0
+				},
+				{
+					"time": 32750,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 33000,
+					"id": 1,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 33500,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 33750,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 34000,
+					"id": 3,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 34500,
+					"id": 0,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 35000,
+					"id": 3,
+					"sLen": 875,
+					"type": 0
+				},
+				{
+					"time": 40000,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 40250,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 40500,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 40750,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 41000,
+					"id": 3,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 41500,
+					"id": 1,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 44000,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 44250,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 44500,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 44750,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 45000,
+					"id": 2,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 45500,
+					"id": 1,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 48000,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 48250,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 48500,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 48750,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 49000,
+					"id": 3,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 49500,
+					"id": 1,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 52000,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 52125,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 52250,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 52375,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 52500,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 52750,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 53000,
+					"id": 2,
+					"sLen": 875,
+					"type": 0
+				},
+				{
+					"time": 56000,
+					"id": 2,
+					"sLen": 875,
+					"type": 0
+				},
+				{
+					"time": 57000,
+					"id": 1,
+					"sLen": 875,
+					"type": 0
+				},
+				{
+					"time": 58000,
+					"id": 0,
+					"sLen": 1875,
+					"type": 0
+				},
+				{
+					"time": 64000,
+					"id": 1,
+					"sLen": 875,
+					"type": 0
+				},
+				{
+					"time": 65000,
+					"id": 2,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 65500,
+					"id": 3,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 66000,
+					"id": 0,
+					"sLen": 1875,
+					"type": 0
+				},
+				{
+					"time": 72000,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 72250,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 72375,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 72500,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 72750,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 73000,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 73250,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 73375,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 73500,
+					"id": 0,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 74000,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 74250,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 74500,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 74625,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 74750,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 75000,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 75250,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 75500,
+					"id": 1,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 80000,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 80125,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 80250,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 80375,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 80500,
+					"id": 3,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 81000,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 81250,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 81500,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 81750,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 82000,
+					"id": 0,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 82500,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 82625,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 82750,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 83000,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 83250,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 83500,
+					"id": 2,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 88000,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 88250,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 88500,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 88750,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 89000,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 89125,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 89250,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 89500,
+					"id": 1,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 90000,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 90250,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 90375,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 90500,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 90750,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 91000,
+					"id": 1,
+					"sLen": 875,
+					"type": 0
+				},
+				{
+					"time": 96000,
+					"id": 1,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 96500,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 96750,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 97000,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 97125,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 97250,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 97375,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 97500,
+					"id": 0,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 98000,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 98250,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 98500,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 98750,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 99000,
+					"id": 1,
+					"sLen": 875,
+					"type": 0
+				}
+			]
+		},
+		{
+			"characters": [
+				"bf"
+			],
+			"type": 1,
+			"position": "boyfriend",
+			"visible": true,
+			"keyCount": 4,
+			"notes": [
+				{
+					"time": 12000,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 12250,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 12500,
+					"id": 3,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 13000,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 13250,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 13500,
+					"id": 2,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 14000,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 14250,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 14500,
+					"id": 3,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 15000,
+					"id": 0,
+					"sLen": 875,
+					"type": 0
+				},
+				{
+					"time": 20000,
+					"id": 0,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 20500,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 20750,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 21000,
+					"id": 2,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 21500,
+					"id": 1,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 22000,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 22250,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 22500,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 22750,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 23000,
+					"id": 0,
+					"sLen": 875,
+					"type": 0
+				},
+				{
+					"time": 28000,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 28250,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 28500,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 28750,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 29000,
+					"id": 0,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 29500,
+					"id": 1,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 30000,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 30250,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 30500,
+					"id": 3,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 31000,
+					"id": 2,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 31500,
+					"id": 1,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 36000,
+					"id": 1,
+					"sLen": 625,
+					"type": 0
+				},
+				{
+					"time": 36750,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 37000,
+					"id": 1,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 37500,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 37750,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 38000,
+					"id": 3,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 38500,
+					"id": 0,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 39000,
+					"id": 3,
+					"sLen": 875,
+					"type": 0
+				},
+				{
+					"time": 42000,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 42250,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 42500,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 42750,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 43000,
+					"id": 3,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 43500,
+					"id": 1,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 46000,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 46250,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 46500,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 46750,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 47000,
+					"id": 2,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 47500,
+					"id": 0,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 50000,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 50250,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 50500,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 50750,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 51000,
+					"id": 3,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 51500,
+					"id": 0,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 54000,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 54125,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 54250,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 54375,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 54500,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 54750,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 55000,
+					"id": 0,
+					"sLen": 875,
+					"type": 0
+				},
+				{
+					"time": 60000,
+					"id": 2,
+					"sLen": 875,
+					"type": 0
+				},
+				{
+					"time": 61000,
+					"id": 0,
+					"sLen": 875,
+					"type": 0
+				},
+				{
+					"time": 62000,
+					"id": 1,
+					"sLen": 1875,
+					"type": 0
+				},
+				{
+					"time": 68000,
+					"id": 0,
+					"sLen": 875,
+					"type": 0
+				},
+				{
+					"time": 69000,
+					"id": 3,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 69500,
+					"id": 1,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 70000,
+					"id": 0,
+					"sLen": 1875,
+					"type": 0
+				},
+				{
+					"time": 76000,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 76250,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 76375,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 76500,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 76750,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 77000,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 77250,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 77375,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 77500,
+					"id": 0,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 78000,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 78250,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 78500,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 78625,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 78750,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 79000,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 79250,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 79500,
+					"id": 2,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 84000,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 84125,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 84250,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 84375,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 84500,
+					"id": 3,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 85000,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 85250,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 85500,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 85750,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 86000,
+					"id": 1,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 86500,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 86625,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 86750,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 87000,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 87250,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 87500,
+					"id": 2,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 92000,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 92250,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 92500,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 92750,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 93000,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 93125,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 93250,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 93500,
+					"id": 1,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 94000,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 94250,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 94375,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 94500,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 94750,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 95000,
+					"id": 2,
+					"sLen": 875,
+					"type": 0
+				},
+				{
+					"time": 100000,
+					"id": 1,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 100500,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 100750,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 101000,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 101125,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 101250,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 101375,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 101500,
+					"id": 0,
+					"sLen": 375,
+					"type": 0
+				},
+				{
+					"time": 102000,
+					"id": 2,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 102250,
+					"id": 3,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 102500,
+					"id": 1,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 102750,
+					"id": 0,
+					"sLen": 0,
+					"type": 0
+				},
+				{
+					"time": 103000,
+					"id": 1,
+					"sLen": 875,
+					"type": 0
+				}
+			]
+		}
+	],
+	"events": [
+		{
+			"time": 0,
+			"name": "Camera Movement",
+			"params": [
+				0
+			]
+		},
+		{
+			"time": 8000,
+			"name": "Camera Movement",
+			"params": [
+				0
+			]
+		},
+		{
+			"time": 12000,
+			"name": "Camera Movement",
+			"params": [
+				1
+			]
+		},
+		{
+			"time": 16000,
+			"name": "Camera Movement",
+			"params": [
+				0
+			]
+		},
+		{
+			"time": 20000,
+			"name": "Camera Movement",
+			"params": [
+				1
+			]
+		},
+		{
+			"time": 24000,
+			"name": "Camera Movement",
+			"params": [
+				0
+			]
+		},
+		{
+			"time": 28000,
+			"name": "Camera Movement",
+			"params": [
+				1
+			]
+		},
+		{
+			"time": 32000,
+			"name": "Camera Movement",
+			"params": [
+				0
+			]
+		},
+		{
+			"time": 36000,
+			"name": "Camera Movement",
+			"params": [
+				1
+			]
+		},
+		{
+			"time": 40000,
+			"name": "Camera Movement",
+			"params": [
+				0
+			]
+		},
+		{
+			"time": 42000,
+			"name": "Camera Movement",
+			"params": [
+				1
+			]
+		},
+		{
+			"time": 44000,
+			"name": "Camera Movement",
+			"params": [
+				0
+			]
+		},
+		{
+			"time": 46000,
+			"name": "Camera Movement",
+			"params": [
+				1
+			]
+		},
+		{
+			"time": 48000,
+			"name": "Camera Movement",
+			"params": [
+				0
+			]
+		},
+		{
+			"time": 50000,
+			"name": "Camera Movement",
+			"params": [
+				1
+			]
+		},
+		{
+			"time": 52000,
+			"name": "Camera Movement",
+			"params": [
+				0
+			]
+		},
+		{
+			"time": 54000,
+			"name": "Camera Movement",
+			"params": [
+				1
+			]
+		},
+		{
+			"time": 56000,
+			"name": "Camera Movement",
+			"params": [
+				0
+			]
+		},
+		{
+			"time": 60000,
+			"name": "Camera Movement",
+			"params": [
+				1
+			]
+		},
+		{
+			"time": 64000,
+			"name": "Camera Movement",
+			"params": [
+				0
+			]
+		},
+		{
+			"time": 68000,
+			"name": "Camera Movement",
+			"params": [
+				1
+			]
+		},
+		{
+			"time": 72000,
+			"name": "Camera Movement",
+			"params": [
+				0
+			]
+		},
+		{
+			"time": 76000,
+			"name": "Camera Movement",
+			"params": [
+				1
+			]
+		},
+		{
+			"time": 80000,
+			"name": "Camera Movement",
+			"params": [
+				0
+			]
+		},
+		{
+			"time": 84000,
+			"name": "Camera Movement",
+			"params": [
+				1
+			]
+		},
+		{
+			"time": 88000,
+			"name": "Camera Movement",
+			"params": [
+				0
+			]
+		},
+		{
+			"time": 92000,
+			"name": "Camera Movement",
+			"params": [
+				1
+			]
+		},
+		{
+			"time": 96000,
+			"name": "Camera Movement",
+			"params": [
+				0
+			]
+		},
+		{
+			"time": 100000,
+			"name": "Camera Movement",
+			"params": [
+				1
+			]
+		}
+	],
+	"codenameChart": true,
+	"chartVersion": "1.6.0",
+	"scrollSpeed": 2.7,
+	"stage": "bedroom",
+	"noteTypes": []
+}

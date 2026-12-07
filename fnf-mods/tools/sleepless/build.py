@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""Builds the "Sleepless" mod for Codename Engine and zips it.
+
+Needs Python 3, numpy, scipy, Pillow and ffmpeg (with libvorbis).
+Run:  python3 fnf-mods/tools/sleepless/build.py
+Out:  fnf-mods/Sleepless/ and fnf-mods/Sleepless.zip
+"""
+import json
+import os
+import shutil
+import sys
+import zipfile
+from multiprocessing import Pool
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import music      # noqa: E402
+import rooms      # noqa: E402
+import scripts    # noqa: E402
+import songs      # noqa: E402
+import tv         # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(HERE))
+MOD = os.path.join(ROOT, "Sleepless")
+FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
+
+
+def p(*parts):
+    path = os.path.join(MOD, *parts)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    return path
+
+
+def write(path, text):
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+
+
+# ---------------------------------------------------------------- atlas
+def pack(frames, image_name, max_w=4096, pad=2):
+    """frames: [(name, PIL image)] all the same canvas size. Trims each frame
+    and writes Sparrow frameX/frameY so offsets stay identical."""
+    trimmed = []
+    for name, im in frames:
+        bbox = im.getbbox() or (0, 0, 1, 1)
+        trimmed.append((name, im.crop(bbox), bbox, im.size))
+    x = y = row_h = 0
+    places = []
+    for name, im, bbox, size in trimmed:
+        if x + im.width > max_w:
+            x, y, row_h = 0, y + row_h + pad, 0
+        places.append((x, y))
+        x += im.width + pad
+        row_h = max(row_h, im.height)
+    sheet = Image.new("RGBA", (max_w, y + row_h), (0, 0, 0, 0))
+    xml = ['<?xml version="1.0" encoding="utf-8"?>', f'<TextureAtlas imagePath="{image_name}.png">']
+    for (name, im, bbox, size), (px, py) in zip(trimmed, places):
+        sheet.paste(im, (px, py))
+        xml.append(f'\t<SubTexture name="{name}" x="{px}" y="{py}" width="{im.width}" height="{im.height}" '
+                   f'frameX="{-bbox[0]}" frameY="{-bbox[1]}" frameWidth="{size[0]}" frameHeight="{size[1]}"/>')
+    xml.append("</TextureAtlas>")
+    sheet = sheet.crop((0, 0, max(px + im.width for (_, im, _, _), (px, _) in zip(trimmed, places)), sheet.height))
+    return sheet, "\n".join(xml) + "\n"
+
+
+def _tv_frame(args):
+    name, i, pose, seed = args
+    return f"{name}{i:04d}", tv.draw_tv(pose, seed=seed)
+
+
+# ---------------------------------------------------------------- characters
+def build_characters():
+    print("drawing the TV...")
+    with Pool() as pool:
+        frames = pool.map(_tv_frame, tv.frame_list())
+    sheet, xml = pack(frames, "tv")
+    sheet.save(p("images", "characters", "tv.png"))
+    write(p("images", "characters", "tv.xml"), xml)
+    tv.icons().save(p("images", "icons", "tv.png"))
+    y = 765 - tv.GROUND
+    write(p("data", "characters", "tv.xml"), f"""<!DOCTYPE codename-engine-character>
+<character x="40" y="{y}" sprite="tv" icon="tv" color="#5A8296" holdTime="4" camx="160" camy="60">
+	<anim name="idle" anim="idle" x="0" y="0" fps="24" loop="false"/>
+	<anim name="singLEFT" anim="left" x="0" y="0" fps="24" loop="false"/>
+	<anim name="singDOWN" anim="down" x="0" y="0" fps="24" loop="false"/>
+	<anim name="singUP" anim="up" x="0" y="0" fps="24" loop="false"/>
+	<anim name="singRIGHT" anim="right" x="0" y="0" fps="24" loop="false"/>
+</character>
+""")
+    # Shadow and double use the engine's own Boyfriend sprites; the song
+    # scripts put the silhouette / distortion shaders on them.
+    bf_anims = """	<anim name="idle" anim="BF idle dance" x="-5" y="0" fps="24" loop="false"/>
+	<anim name="singUP" anim="BF NOTE UP0" x="-39" y="27" fps="24" loop="false"/>
+	<anim name="singLEFT" anim="BF NOTE LEFT0" x="6" y="-7" fps="24" loop="false"/>
+	<anim name="singRIGHT" anim="BF NOTE RIGHT0" x="-48" y="-6" fps="24" loop="false"/>
+	<anim name="singDOWN" anim="BF NOTE DOWN0" x="-17" y="-50" fps="24" loop="false"/>
+	<anim name="scared" anim="BF idle shaking" x="-6" y="1" fps="24" loop="true"/>
+"""
+    for name, color in (("bf-shadow", "#1E1A2E"), ("bf-double", "#8A9AA0")):
+        write(p("data", "characters", f"{name}.xml"), f"""<!DOCTYPE codename-engine-character>
+<character y="350" sprite="bf" flipX="true" isPlayer="true" icon="bf" color="{color}">
+{bf_anims}</character>
+""")
+
+
+# ---------------------------------------------------------------- stages
+def build_stages():
+    print("drawing the house...")
+    lamp = rooms.build(os.path.join(MOD, "images"))
+    stage = lambda name, zoom, extra, cam: write(p("data", "stages", f"{name}.xml"), f"""<!DOCTYPE codename-engine-stage>
+<stage zoom="{zoom}" name="{name}" folder="stages/{name}/" startCamPosX="{cam[0]}" startCamPosY="{cam[1]}">
+	<sprite name="room" x="-750" y="-350" sprite="room" scroll="1"/>
+	<dad/>
+	<boyfriend/>
+{extra}</stage>
+""")
+    stage("living-room", 0.85, """	<sprite name="tvglow" x="-364" y="-35" sprite="tvglow" scroll="1"/>
+	<sprite name="lampglow" x="1320" y="-190" sprite="lampglow" scroll="1"/>
+""", (640, 450))
+    stage("bedroom", 0.85, """	<sprite name="doorglow" x="-80" y="-140" sprite="doorglow" scroll="1"/>
+	<sprite name="moonbeam" x="780" y="250" sprite="moonbeam" scroll="1"/>
+""", (640, 450))
+    lx, ly = lamp["hallway"]
+    stage("hallway", 0.85, f"""	<sprite name="lamplight" x="{int(lx - 800)}" y="{int(ly)}" sprite="lamplight" scroll="1"/>
+""", (640, 450))
+    lf = songs.late_feature()
+    off = next(s for s in lf.sections if s.get("tv_off"))
+    tv_off_beat = (off["start"] + 1) * 4 + 2
+    for name, code in scripts.STAGE_SCRIPTS.items():
+        write(p("data", "stages", f"{name}.hx"), code.replace("__TVOFF__", str(tv_off_beat)))
+
+
+# ---------------------------------------------------------------- songs
+SONG_INFO = {
+    "late-feature": dict(stage="living-room", opp="tv", mode="tv", icon="tv", color="#5A8296",
+                         clock=23 * 3600 + 2 * 60, speeds=(1.7, 2.1, 2.5)),
+    "cant-sleep": dict(stage="bedroom", opp="bf-shadow", mode="shadow", icon="bf", color="#1E1A2E",
+                       clock=1 * 3600 + 13 * 60, speeds=(1.8, 2.3, 2.7)),
+    "reflection": dict(stage="hallway", opp="bf-double", mode="doppel", icon="bf", color="#6E2026",
+                       clock=3 * 3600 + 33 * 60, speeds=(2.0, 2.6, 3.1)),
+}
+
+
+def build_song(make):
+    s = make()
+    info = SONG_INFO[s.folder]
+    print(f"writing {s.title} ({s.length():.0f}s)...")
+    write(p("songs", s.folder, "meta.json"), json.dumps({
+        "displayName": s.title, "bpm": float(s.bpm), "icon": info["icon"], "color": info["color"],
+        "difficulties": ["easy", "normal", "hard"], "coopAllowed": True, "opponentModeAllowed": True, "needsVoices": True,
+    }, indent="\t") + "\n")
+    counts = {}
+    for diff, speed in zip(("easy", "normal", "hard"), info["speeds"]):
+        chart = music.build_chart(s, diff, speed, info["opp"], info["stage"])
+        chart["strumLines"] = chart["strumLines"][:2]          # nobody on the speakers tonight
+        counts[diff] = len(chart["strumLines"][1]["notes"])
+        write(p("songs", s.folder, "charts", f"{diff}.json"), json.dumps(chart, indent="\t") + "\n")
+    write(p("songs", s.folder, "scripts", "sleepless.hx"),
+          scripts.song_script(s, info["mode"], info["clock"], "OCT 31 1998"))
+    music.save_ogg(s.render_inst(), p("songs", s.folder, "song", "Inst.ogg"))
+    music.save_ogg(s.render_voices(), p("songs", s.folder, "song", "Voices.ogg"), 0.85)
+    return s.title, s.length(), counts
+
+
+# ---------------------------------------------------------------- menus
+def build_menus(titles):
+    for name, code in scripts.SHADERS.items():
+        write(p("shaders", f"{name}.frag"), code)
+    write(p("data", "weeks", "weeks", "sleepless.xml"), """<!DOCTYPE codename-engine-week>
+<week name="SLEEPLESS" chars=",bf," sprite="sleepless">
+	<song>late-feature</song>
+	<song>cant-sleep</song>
+	<song>reflection</song>
+</week>
+""")
+    f = ImageFont.truetype(FONT, 96)
+    w, h = 720, 130
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    for dx, col in ((-5, (255, 30, 40, 200)), (5, (40, 220, 255, 200)), (0, (240, 240, 240, 255))):
+        ImageDraw.Draw(img).text((20 + dx, 6), "SLEEPLESS", font=f, fill=col)
+    img.save(p("images", "menus", "storymenu", "weeks", "sleepless.png"))
+
+
+def zip_mod():
+    out = os.path.join(ROOT, "Sleepless.zip")
+    if os.path.exists(out):
+        os.remove(out)
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for base, _, files in os.walk(MOD):
+            for fn in sorted(files):
+                full = os.path.join(base, fn)
+                z.write(full, os.path.relpath(full, ROOT))
+    return out
+
+
+def main():
+    if os.path.isdir(MOD):
+        shutil.rmtree(MOD)
+    build_characters()
+    build_stages()
+    results = [build_song(m) for m in songs.SONGS]
+    build_menus([r[0] for r in results])
+    out = zip_mod()
+    for title, length, counts in results:
+        print(f"  {title:14s} {int(length // 60)}:{int(length % 60):02d}  player notes {counts}")
+    print(f"zip: {out} ({os.path.getsize(out) / 1e6:.1f} MB)")
+
+
+if __name__ == "__main__":
+    main()

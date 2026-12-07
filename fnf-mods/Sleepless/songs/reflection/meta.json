@@ -1,0 +1,14 @@
+{
+	"displayName": "Reflection",
+	"bpm": 160.0,
+	"icon": "bf",
+	"color": "#6E2026",
+	"difficulties": [
+		"easy",
+		"normal",
+		"hard"
+	],
+	"coopAllowed": true,
+	"opponentModeAllowed": true,
+	"needsVoices": true
+}

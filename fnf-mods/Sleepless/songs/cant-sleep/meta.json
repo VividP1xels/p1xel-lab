@@ -1,0 +1,14 @@
+{
+	"displayName": "Can't Sleep",
+	"bpm": 120.0,
+	"icon": "bf",
+	"color": "#1E1A2E",
+	"difficulties": [
+		"easy",
+		"normal",
+		"hard"
+	],
+	"coopAllowed": true,
+	"opponentModeAllowed": true,
+	"needsVoices": true
+}

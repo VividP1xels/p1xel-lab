@@ -1,9 +1,0 @@
-<!DOCTYPE codename-engine-stage>
-<stage zoom="0.85" name="Pixel Lab" folder="stages/pixel-lab/" startCamPosX="900" startCamPosY="500">
-	<sprite name="sky" x="-700" y="-450" sprite="sky" scale="6" antialiasing="false" scroll="0.3" updateHitbox="true"/>
-	<sprite name="sign" x="460" y="-120" sprite="sign" scale="6" antialiasing="false" scroll="0.5" updateHitbox="true"/>
-	<sprite name="floor" x="-900" y="760" sprite="floor" scale="6" antialiasing="false" scroll="1" updateHitbox="true"/>
-	<girlfriend/>
-	<dad/>
-	<boyfriend/>
-</stage>

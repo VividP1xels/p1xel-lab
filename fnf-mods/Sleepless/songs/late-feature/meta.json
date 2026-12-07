@@ -1,0 +1,14 @@
+{
+	"displayName": "Late Feature",
+	"bpm": 100.0,
+	"icon": "tv",
+	"color": "#5A8296",
+	"difficulties": [
+		"easy",
+		"normal",
+		"hard"
+	],
+	"coopAllowed": true,
+	"opponentModeAllowed": true,
+	"needsVoices": true
+}
