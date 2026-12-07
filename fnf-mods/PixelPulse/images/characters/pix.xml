@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextureAtlas imagePath="pix.png">
+	<SubTexture name="idle0000" x="0" y="0" width="40" height="48"/>
+	<SubTexture name="idle0001" x="42" y="0" width="40" height="48"/>
+	<SubTexture name="idle0002" x="84" y="0" width="40" height="48"/>
+	<SubTexture name="idle0003" x="126" y="0" width="40" height="48"/>
+	<SubTexture name="left0000" x="168" y="0" width="40" height="48"/>
+	<SubTexture name="left0001" x="210" y="0" width="40" height="48"/>
+	<SubTexture name="down0000" x="252" y="0" width="40" height="48"/>
+	<SubTexture name="down0001" x="294" y="0" width="40" height="48"/>
+	<SubTexture name="up0000" x="336" y="0" width="40" height="48"/>
+	<SubTexture name="up0001" x="378" y="0" width="40" height="48"/>
+	<SubTexture name="right0000" x="420" y="0" width="40" height="48"/>
+	<SubTexture name="right0001" x="462" y="0" width="40" height="48"/>
+</TextureAtlas>

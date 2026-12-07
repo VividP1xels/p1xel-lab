@@ -1,0 +1,14 @@
+{
+	"displayName": "Pixel Pulse",
+	"bpm": 150.0,
+	"icon": "pix",
+	"color": "#33D6FF",
+	"difficulties": [
+		"easy",
+		"normal",
+		"hard"
+	],
+	"coopAllowed": true,
+	"opponentModeAllowed": true,
+	"needsVoices": true
+}
