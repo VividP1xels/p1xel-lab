@@ -1,13 +1,21 @@
 #!/usr/bin/env python3
-"""Shadow BF chromatic: long sung vowels on every semitone, for FL Studio.
+"""Chromatic scales for Sleepless: Shadow BF and a Boyfriend-style voice.
 
 The voice is a source-filter model: a vocal-fold pulse (with pitch wobble,
 breath and a faint growl) through five vocal-tract resonances per vowel.
-The shadow's throat is a little larger than a cartoon singer's, so the
-vowels sit lower, and a whispered copy of each note sits under it.
+Each character is a PROFILE of settings for that model:
+  shadow  larger throat (lower vowels), growl, breath and a whispered copy,
+          pitch sags flat at the end of each note.
+  bf      small bright throat, pressed tone, a quick "b" onset on every note
+          (bah, bee, boh...), quick vibrato, no sag.
+The songs (music.py) sing with sing() directly, so the game's vocals and
+the sample packs are the same voices.
 
-Run:  python3 fnf-mods/tools/sleepless/chromatic.py
-Out:  fnf-mods/Shadow-BF-Chromatic/ and fnf-mods/Shadow-BF-Chromatic.zip
+Each pack also has a "Slicex" folder: one WAV per vowel with every note in
+a row and a slice marker (cue point) at each note, for FL Studio's Slicex.
+
+Run:  python3 fnf-mods/tools/sleepless/chromatic.py [shadow|bf]
+Out:  fnf-mods/<Name>-Chromatic/, <Name>-Chromatic.zip and <Name>-Chromatic-Slicex.zip
 """
 import os
 import subprocess
@@ -23,10 +31,8 @@ OS = 2                      # synthesize at 2x and downsample (no aliasing)
 FS = SR * OS
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-OUT = os.path.join(ROOT, "Shadow-BF-Chromatic")
 
 NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
-LOW, HIGH = 45, 72          # A2 .. C5
 LENGTH = 1.8                # seconds per sample
 
 # formants (Hz) for an adult voice; bandwidths are set below
@@ -44,7 +50,16 @@ DESCRIBE = {
     "oy": "oyyy (boy: aw into ee)",
 }
 
-THROAT = 0.93               # < 1: the shadow's vowels sit lower than a normal voice
+PROFILES = {
+    "shadow": dict(name="Shadow BF", folder="Shadow-BF-Chromatic", low=45, high=72,      # A2..C5
+                   throat=0.93, open_q=0.62, sub=0.12, shimmer=0.05, scoop=-0.8, scoop_t=0.045,
+                   vib=(5.1, 0.32, 0.28), sag=-0.45, breath=0.35, whisper=0.55, lowpass=7500,
+                   grit=1.4, onset=None),
+    "bf":     dict(name="BF", folder="BF-Chromatic", low=52, high=79,                    # E3..G5
+                   throat=1.12, open_q=0.48, sub=0.0, shimmer=0.03, scoop=-0.5, scoop_t=0.025,
+                   vib=(5.9, 0.24, 0.2), sag=0.0, breath=0.12, whisper=0.1, lowpass=11000,
+                   grit=1.8, onset="b"),
+}
 _rng = np.random.default_rng(13)
 
 
@@ -86,51 +101,66 @@ def resonate(x, tracks, bws):
     return y
 
 
-def sing(midi, vowel, length=LENGTH, seed=0):
+def sing(midi, vowel, length=LENGTH, who="shadow"):
+    P = PROFILES[who]
+    throat = P["throat"]
     n = int(length * FS)
     t = np.arange(n) / FS
     base = 440.0 * 2 ** ((midi - 69) / 12)
-    # pitch curve: scoop in, delayed vibrato, tiny drift, sag at the end
-    semis = -0.8 * np.exp(-t / 0.045)
-    vib_rate = 5.1 + 0.4 * _rng.random()
-    semis += 0.32 * np.sin(2 * np.pi * vib_rate * t + _rng.random() * 6) * np.clip((t - 0.28) / 0.35, 0, 1)
+    # pitch curve: scoop in, delayed vibrato, tiny drift, (shadow) sag at the end
+    semis = P["scoop"] * np.exp(-t / P["scoop_t"])
+    rate, depth, delay = P["vib"]
+    vib_rate = rate + 0.4 * _rng.random()
+    semis += depth * np.sin(2 * np.pi * vib_rate * t + _rng.random() * 6) * np.clip((t - delay) / 0.35, 0, 1)
     semis += 0.06 * smooth_noise(n, 6, FS)
-    semis += -0.45 * np.clip((t - (length - 0.32)) / 0.32, 0, 1) ** 2
+    sag_len = min(0.32, length * 0.3)
+    semis += P["sag"] * np.clip((t - (length - sag_len)) / sag_len, 0, 1) ** 2
     f0 = base * 2 ** (semis / 12) * (1 + 0.004 * smooth_noise(n, 40, FS))
-    src, flow = glottal(f0)
+    src, flow = glottal(f0, open_q=P["open_q"], sub=P["sub"], shimmer=P["shimmer"])
 
     # vowel formant path (diphthongs glide from the first to the second vowel)
     path = VOWELS[vowel]
     tracks = np.empty((n, 5))
     for j, extra in enumerate((3300, 3850)):
-        tracks[:, 3 + j] = extra * THROAT
+        tracks[:, 3 + j] = extra * throat
     if len(path) == 1:
-        tracks[:, :3] = np.array(path[0]) * THROAT
+        tracks[:, :3] = np.array(path[0]) * throat
     else:
         g = np.clip((t - 0.35 * length) / (0.4 * length), 0, 1)
         g = g * g * (3 - 2 * g)
-        tracks[:, :3] = (np.array(path[0])[None] * (1 - g[:, None]) + np.array(path[1])[None] * g[:, None]) * THROAT
+        tracks[:, :3] = (np.array(path[0])[None] * (1 - g[:, None]) + np.array(path[1])[None] * g[:, None]) * throat
+    if P["onset"] == "b":
+        # lips opening: every resonance starts low and springs up to the vowel
+        k = np.exp(-t / 0.018)
+        tracks[:, :3] *= (1 - 0.45 * k)[:, None]
     # singers lift the first resonance when the note is higher than it
     tracks[:, 0] = np.maximum(tracks[:, 0], f0 * 1.15)
     bws = np.array([80, 100, 140, 220, 300])
 
     # breath: noise pulsed with the vocal folds, plus a whispered copy of the vowel
     noise = sosfilt(butter(2, 1400, "highpass", fs=FS, output="sos"), _rng.standard_normal(n))
-    excite = src + noise * (0.18 + 0.25 * flow) * 0.35
+    excite = src + noise * (0.18 + 0.25 * flow) * P["breath"]
     voice = resonate(excite, tracks, bws)
-    whisper = resonate(_rng.standard_normal(n) * 0.25, tracks * 1.02, bws * 1.6)
-    d = int(0.012 * FS)
-    whisper = np.concatenate([np.zeros(d), whisper[:-d]])
-    y = voice + whisper * 0.55
+    y = voice
+    if P["whisper"]:
+        whisper = resonate(_rng.standard_normal(n) * 0.25, tracks * 1.02, bws * 1.6)
+        d = int(0.012 * FS)
+        whisper = np.concatenate([np.zeros(d), whisper[:-d]])
+        y = voice + whisper * P["whisper"]
 
-    y = sosfilt(butter(2, 7500, fs=FS, output="sos"), y)     # dark top end
-    env = np.clip(t / 0.03, 0, 1) * np.clip((length - t) / 0.16, 0, 1)
+    y = sosfilt(butter(2, P["lowpass"], fs=FS, output="sos"), y)
+    rel = min(0.16, length * 0.3)
+    att = 0.012 if P["onset"] else 0.03
+    env = np.clip(t / att, 0, 1) * np.clip((length - t) / rel, 0, 1)
+    if P["onset"] == "b":
+        env *= 1 + 0.5 * np.exp(-t / 0.05)                   # a little punch on the "b"
     env *= 1 + 0.06 * np.sin(2 * np.pi * 0.7 * t)
     y = y * env
-    y = np.tanh(y / (np.abs(y).max() + 1e-9) * 1.4)          # a touch of grit
+    y = np.tanh(y / (np.abs(y).max() + 1e-9) * P["grit"])   # a touch of grit
     y = resample_poly(y, 1, OS)
     # same loudness on every note, peaks under -1 dB
-    rms = np.sqrt(np.mean(y[int(0.1 * SR):int((length - 0.2) * SR)] ** 2))
+    a, b = int(min(0.1, length * 0.2) * SR), int(max(length * 0.8, length - 0.2) * SR)
+    rms = np.sqrt(np.mean(y[a:max(b, a + 1)] ** 2))
     y *= 0.14 / (rms + 1e-9)
     peak = np.abs(y).max()
     if peak > 0.89:
@@ -138,98 +168,156 @@ def sing(midi, vowel, length=LENGTH, seed=0):
     return y
 
 
-def save_wav(y, path):
-    data = (np.clip(y, -1, 1) * 32767).astype("<i2")
-    with wave.open(path, "wb") as f:
-        f.setnchannels(1)
-        f.setsampwidth(2)
-        f.setframerate(SR)
-        f.writeframes(data.tobytes())
+def save_wav(y, path, markers=None):
+    """16-bit mono WAV. markers: [(sample, label)] written as cue points with
+    labels, which FL Studio (Slicex, Edison) reads as slice markers."""
+    import struct
+    data = (np.clip(y, -1, 1) * 32767).astype("<i2").tobytes()
+    chunks = [b"fmt " + struct.pack("<IHHIIHH", 16, 1, 1, SR, SR * 2, 2, 16),
+              b"data" + struct.pack("<I", len(data)) + data + (b"\0" if len(data) % 2 else b"")]
+    if markers:
+        cue = struct.pack("<I", len(markers)) + b"".join(
+            struct.pack("<II4sIII", i + 1, pos, b"data", 0, 0, pos) for i, (pos, _) in enumerate(markers))
+        chunks.append(b"cue " + struct.pack("<I", len(cue)) + cue)
+        adtl = b"adtl"
+        for i, (_, label) in enumerate(markers):
+            txt = label.encode() + b"\0"
+            body = struct.pack("<I", i + 1) + txt
+            adtl += b"labl" + struct.pack("<I", len(body)) + body + (b"\0" if len(body) % 2 else b"")
+        chunks.append(b"LIST" + struct.pack("<I", len(adtl)) + adtl)
+    body = b"WAVE" + b"".join(chunks)
+    with open(path, "wb") as f:
+        f.write(b"RIFF" + struct.pack("<I", len(body)) + body)
 
 
 def note_name(m):
     return f"{NOTE_NAMES[m % 12]}{m // 12 - 1}"
 
 
-def build_vowel(vowel):
-    folder = os.path.join(OUT, vowel)
+GAP = 0.25                  # silence between notes in the Slicex files
+
+
+def build_vowel(job):
+    who, vowel = job
+    P = PROFILES[who]
+    out = os.path.join(ROOT, P["folder"])
+    folder = os.path.join(out, vowel)
     os.makedirs(folder, exist_ok=True)
-    regions = []
-    for m in range(LOW, HIGH + 1):
-        name = f"Shadow BF {vowel} {m:03d} {note_name(m)}.wav"
-        save_wav(sing(m, vowel), os.path.join(folder, name))
-        lo = LOW - 6 if m == LOW else m
-        hi = HIGH + 6 if m == HIGH else m
+    regions, row, markers, pos = [], [], [], 0
+    gap = np.zeros(int(GAP * SR))
+    for m in range(P["low"], P["high"] + 1):
+        name = f"{P['name']} {vowel} {m:03d} {note_name(m)}.wav"
+        y = sing(m, vowel, who=who)
+        save_wav(y, os.path.join(folder, name))
+        markers.append((pos, f"{vowel} {note_name(m)}"))
+        row += [y, gap]
+        pos += len(y) + len(gap)
+        lo = P["low"] - 6 if m == P["low"] else m
+        hi = P["high"] + 6 if m == P["high"] else m
         regions.append(f"<region> sample={name} pitch_keycenter={m} lokey={lo} hikey={hi}")
-    with open(os.path.join(folder, f"Shadow BF {vowel}.sfz"), "w", newline="\n") as f:
-        f.write("// Shadow BF chromatic, vowel: " + DESCRIBE[vowel] + "\n<group> ampeg_release=0.15\n" + "\n".join(regions) + "\n")
+    with open(os.path.join(folder, f"{P['name']} {vowel}.sfz"), "w", newline="\n") as f:
+        f.write(f"// {P['name']} chromatic, vowel: " + DESCRIBE[vowel] + "\n<group> ampeg_release=0.15\n" + "\n".join(regions) + "\n")
+    os.makedirs(os.path.join(out, "Slicex"), exist_ok=True)
+    save_wav(np.concatenate(row), os.path.join(out, "Slicex", f"{P['name']} {vowel} Slicex.wav"), markers)
     return vowel
 
 
-def demo():
+def demo(who):
     """A listen-through: a chromatic run on 'ah', then a phrase across the vowels."""
+    P = PROFILES[who]
+    out = os.path.join(ROOT, P["folder"])
+    up = 0 if who == "shadow" else 7
     parts = []
     gap = np.zeros(int(0.05 * SR))
-    for m in range(57, 70):
-        parts += [sing(m, "ah", 0.32)[: int(0.3 * SR)], gap]
+    for m in range(57 + up, 70 + up):
+        parts += [sing(m, "ah", 0.32, who)[: int(0.3 * SR)], gap]
     parts.append(np.zeros(int(0.4 * SR)))
     phrase = [(60, "ee"), (62, "ih"), (63, "eh"), (65, "aa"), (67, "ah"), (65, "aw"), (63, "uh"), (62, "oh"), (60, "oo"),
               (58, "er"), (60, "eye"), (63, "ay"), (62, "ow"), (60, "oy")]
     for m, v in phrase:
-        parts += [sing(m, v, 0.9), gap]
+        parts += [sing(m + up, v, 0.9, who), gap]
     y = np.concatenate(parts)
-    tmp = os.path.join(OUT, "_demo.wav")
+    tmp = os.path.join(out, "_demo.wav")
     save_wav(y * 0.9, tmp)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp, "-c:a", "libvorbis", "-q:a", "6",
-                    os.path.join(OUT, "Shadow BF chromatic demo.ogg")], check=True)
+                    os.path.join(out, f"{P['name']} chromatic demo.ogg")], check=True)
     os.remove(tmp)
 
 
-README = """SHADOW BF CHROMATIC
+README = """{name} CHROMATIC
 {count} samples: {nv} vowels x {nn} notes ({lo} to {hi}), {length} seconds each, 44.1 kHz mono WAV.
+{about}
 
 Vowels
 {vowels}
 
-File names: "Shadow BF <vowel> <MIDI number> <note>.wav", for example "Shadow BF ah 060 C4.wav".
+File names: "{name} <vowel> <MIDI number> <note>.wav", for example "{name} ah 060 C4.wav".
 Note names use C4 = MIDI 60. FL Studio's piano roll calls that same key C5.
 
-Using it in FL Studio
+SLICEX (pre-cut)
+  The "Slicex" folder has one WAV per vowel with every note in a row, low to high, and a
+  slice marker at the start of each note (named like "ah C4").
+  1. Add a Slicex channel (Channels > Add one > Slicex).
+  2. Drag a vowel's "... Slicex.wav" onto Slicex. It loads already cut, one note per slice.
+     If you see a "Keep existing markers?"-style choice, keep them. If your FL version
+     shows a single slice instead, use Slicex's "Auto slicing" with the
+     "Medium/Dull auto-slicing" option: there is silence between every note, so it
+     finds the same {nn} cuts.
+  3. Slicex puts slice 1 on its first key and goes up one key per slice, so the keys
+     play {lo}, then up a semitone per key to {hi}. Each slice plays at its own pitch.
+     Move your notes in the piano roll (or the channel's root note) to line them up.
+
+OTHER SAMPLERS
   Quick way: drag one file (for example the C4 one) onto a Sampler channel. FL pitches it
-  across the keyboard. The nearer the note you play is to the sample's own note, the more
-  natural it sounds.
+  across the keyboard.
   Full chromatic: load a vowel's folder into DirectWave (or any sampler that reads .sfz,
   using the .sfz file in each folder) so every key plays its own recorded note.
-  Many FNF chromatic users instead put each vowel on its own channel and switch vowels per
-  note in the piano roll.
 
-Listen first: "Shadow BF chromatic demo.ogg" plays a run on "ah" and then every vowel.
+Listen first: "{name} chromatic demo.ogg" plays a run on "ah" and then every vowel.
 """
+ABOUT = {
+    "shadow": "A low, breathy, slightly growly voice with a whisper under it. Notes sag flat as they end.",
+    "bf": "A bright Boyfriend-style voice. Every note starts with a quick \"b\" (bah, bee, boh...).\n"
+          "It's an original voice made for this mod, not samples from the game.",
+}
+
+
+def build(who):
+    import shutil
+    from multiprocessing import Pool
+    P = PROFILES[who]
+    out = os.path.join(ROOT, P["folder"])
+    if os.path.isdir(out):
+        shutil.rmtree(out)
+    os.makedirs(out)
+    with Pool() as pool:
+        for v in pool.imap_unordered(build_vowel, [(who, v) for v in VOWELS]):
+            print(who, "done", v)
+    demo(who)
+    nn = P["high"] - P["low"] + 1
+    with open(os.path.join(out, "README.txt"), "w", newline="\n") as f:
+        f.write(README.format(name=P["name"], count=len(VOWELS) * nn, nv=len(VOWELS), nn=nn,
+                              lo=note_name(P["low"]), hi=note_name(P["high"]), length=LENGTH, about=ABOUT[who],
+                              vowels="\n".join(f"  {k:4s} {DESCRIBE[k]}" for k in VOWELS)))
+    # two zips (each stays under GitHub's 100 MB file limit): the samples, and the Slicex files
+    for suffix, keep in (("", lambda rel: not rel.startswith("Slicex")),
+                         ("-Slicex", lambda rel: rel.startswith("Slicex") or rel == "README.txt")):
+        z_out = os.path.join(ROOT, P["folder"] + suffix + ".zip")
+        if os.path.exists(z_out):
+            os.remove(z_out)
+        with zipfile.ZipFile(z_out, "w", zipfile.ZIP_DEFLATED) as z:
+            for base, _, files in os.walk(out):
+                for fn in sorted(files):
+                    full = os.path.join(base, fn)
+                    rel = os.path.relpath(full, out)
+                    if keep(rel):
+                        z.write(full, os.path.join(P["name"] + " Chromatic", rel))
+        print(f"zip: {z_out} ({os.path.getsize(z_out) / 1e6:.1f} MB)")
 
 
 def main():
-    import shutil
-    from multiprocessing import Pool
-    if os.path.isdir(OUT):
-        shutil.rmtree(OUT)
-    os.makedirs(OUT)
-    with Pool() as pool:
-        for v in pool.imap_unordered(build_vowel, list(VOWELS)):
-            print("done", v)
-    demo()
-    with open(os.path.join(OUT, "README.txt"), "w", newline="\n") as f:
-        f.write(README.format(count=len(VOWELS) * (HIGH - LOW + 1), nv=len(VOWELS), nn=HIGH - LOW + 1,
-                              lo=note_name(LOW), hi=note_name(HIGH), length=LENGTH,
-                              vowels="\n".join(f"  {k:4s} {DESCRIBE[k]}" for k in VOWELS)))
-    out = os.path.join(ROOT, "Shadow-BF-Chromatic.zip")
-    if os.path.exists(out):
-        os.remove(out)
-    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-        for base, _, files in os.walk(OUT):
-            for fn in sorted(files):
-                full = os.path.join(base, fn)
-                z.write(full, os.path.join("Shadow BF Chromatic", os.path.relpath(full, OUT)))
-    print(f"zip: {out} ({os.path.getsize(out) / 1e6:.1f} MB)")
+    for who in (sys.argv[1:] or list(PROFILES)):
+        build(who)
 
 
 if __name__ == "__main__":

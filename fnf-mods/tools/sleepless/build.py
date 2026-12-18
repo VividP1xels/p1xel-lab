@@ -196,7 +196,20 @@ def zip_mod():
     return out
 
 
+def rebuild_voices():
+    """Re-sing Voices.ogg for every song in the built mod and re-zip it, leaving
+    everything else (art, charts, scripts, Inst.ogg) exactly as it is."""
+    for make in songs.SONGS:
+        s = make()
+        print(f"re-singing {s.title}...")
+        music.save_ogg(s.render_voices(), p("songs", s.folder, "song", "Voices.ogg"), 0.85)
+    out = zip_mod()
+    print(f"zip: {out} ({os.path.getsize(out) / 1e6:.1f} MB)")
+
+
 def main():
+    if "--voices" in sys.argv:
+        return rebuild_voices()
     if os.path.isdir(MOD):
         shutil.rmtree(MOD)
     build_characters()

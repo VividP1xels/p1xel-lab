@@ -207,6 +207,11 @@ Sections (also saved as markers in the MIDI)
 
 The vocal tracks are the exact notes the game's arrows are charted from. If you change
 the melody, re-chart the song in Codename Engine's chart editor.
+
+The vocal stems are sung with the BF and Shadow BF chromatics (BF-Chromatic.zip and
+Shadow-BF-Chromatic.zip, or the -Slicex zips for Slicex). To re-sing a melody, load a
+chromatic onto the vocal MIDI track's channel (Slicex, DirectWave or Sampler).
+Boyfriend's vowels go bah, beh, bee, bah, boh, bay... in order, note by note.
 """
     with open(os.path.join(folder, "README.txt"), "w", newline="\n") as f:
         f.write(text)

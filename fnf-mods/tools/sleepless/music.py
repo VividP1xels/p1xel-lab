@@ -313,7 +313,7 @@ def crush(x, i0, i1, bits=6, hold=4):
 
 
 # ------------------------------------------------------------------ voices
-def voice(m, dur, kind, idx):
+def voice_synth(m, dur, kind, idx):
     """Sung note: a source shaped by vowel formants.
     kind: bf (bright beeps), tv (radio voice), shadow (breathy, low),
     doppel (Boyfriend's own voice, an octave down and broken)."""
@@ -357,6 +357,36 @@ def voice(m, dur, kind, idx):
     if dur > 0.5:
         e *= np.linspace(1, 0.75, n)
     return out * e
+
+
+
+# vowels each singer cycles through, note by note (picked so phrases don't loop too obviously)
+BF_VOWELS = ["ah", "eh", "ee", "ah", "oh", "ay", "ih", "ah", "oo", "eh", "eye", "aa"]
+SHADOW_VOWELS = ["oo", "oh", "ah", "er", "aw", "oo", "uh", "eh", "ow", "oh", "ee", "er"]
+
+
+def voice(m, dur, kind, idx):
+    """Sung note.  bf and shadow use the chromatic voices (chromatic.py),
+    doppel is the shadow voice doubled an octave down and broken up,
+    tv keeps the old radio voice from voice_synth()."""
+    import chromatic
+    if kind == "tv":
+        return voice_synth(m, dur, kind, idx)
+    dur = max(dur, 0.08)
+    if kind == "bf":
+        return chromatic.sing(m, BF_VOWELS[idx % len(BF_VOWELS)], dur, "bf") * 1.6
+    vow = SHADOW_VOWELS[idx % len(SHADOW_VOWELS)]
+    if kind == "shadow":
+        return chromatic.sing(m - 12, vow, dur, "shadow") * 1.6
+    # doppel: the shadow voice plus itself an octave lower, crushed and chopped
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    out = chromatic.sing(m, vow, dur, "shadow")[:n] + 0.7 * chromatic.sing(m - 12, vow, dur, "shadow")[:n]
+    out = np.tanh(out * 3) * 0.7
+    out *= 1 - 0.3 * (np.sin(2 * np.pi * 73 * t[: len(out)]) > 0)    # ring-mod chop
+    q = 24
+    out = np.repeat(np.round(out[::3] * q) / q, 3)[: len(out)]
+    return out * 1.3
 
 
 # ------------------------------------------------------------------ arrangement
