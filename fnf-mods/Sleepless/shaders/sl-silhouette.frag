@@ -11,7 +11,7 @@ void main() {
 	e = max(e, c.a - flixel_texture2D(bitmap, uv + vec2(0.0, px.y)).a);
 	e = max(e, c.a - flixel_texture2D(bitmap, uv - vec2(0.0, px.y)).a);
 	e = clamp(e, 0.0, 1.0);
-	vec3 body = vec3(0.025, 0.02, 0.05);
+	vec3 body = c.rgb;                       // the sheet is already dark, with glowing eyes
 	vec3 rim = vec3(0.32, 0.38, 0.8) * (0.55 + 0.45 * sin(iTime * 2.5) + glitch * 0.6);
-	gl_FragColor = vec4(mix(body * c.a, rim, e), c.a);
+	gl_FragColor = vec4(mix(body, rim, e), c.a);
 }

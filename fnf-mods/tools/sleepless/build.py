@@ -17,6 +17,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+import menus      # noqa: E402
 import music      # noqa: E402
 import rooms      # noqa: E402
 import scripts    # noqa: E402
@@ -90,8 +91,8 @@ def build_characters():
 	<anim name="singRIGHT" anim="right" x="0" y="0" fps="24" loop="false"/>
 </character>
 """)
-    # Shadow and double use the engine's own Boyfriend sprites; the song
-    # scripts put the silhouette / distortion shaders on them.
+    # Shadow and double have their own sheets (menus.build_characters re-grades
+    # the engine's Boyfriend sheet); the song scripts add the moving shaders.
     bf_anims = """	<anim name="idle" anim="BF idle dance" x="-5" y="0" fps="24" loop="false"/>
 	<anim name="singUP" anim="BF NOTE UP0" x="-39" y="27" fps="24" loop="false"/>
 	<anim name="singLEFT" anim="BF NOTE LEFT0" x="6" y="-7" fps="24" loop="false"/>
@@ -101,7 +102,7 @@ def build_characters():
 """
     for name, color in (("bf-shadow", "#1E1A2E"), ("bf-double", "#8A9AA0")):
         write(p("data", "characters", f"{name}.xml"), f"""<!DOCTYPE codename-engine-character>
-<character y="350" sprite="bf" flipX="true" isPlayer="true" icon="bf" color="{color}">
+<character y="350" sprite="{name}" flipX="true" isPlayer="true" icon="bf" color="{color}">
 {bf_anims}</character>
 """)
 
@@ -170,7 +171,7 @@ def build_menus(titles):
     for name, code in scripts.SHADERS.items():
         write(p("shaders", f"{name}.frag"), code)
     write(p("data", "weeks", "weeks", "sleepless.xml"), """<!DOCTYPE codename-engine-week>
-<week name="SLEEPLESS" chars=",bf," sprite="sleepless">
+<week name="SLEEPLESS" chars=",bf," sprite="sleepless" bgColor="#16121F">
 	<song>late-feature</song>
 	<song>cant-sleep</song>
 	<song>reflection</song>
@@ -192,7 +193,9 @@ def zip_mod():
         for base, _, files in os.walk(MOD):
             for fn in sorted(files):
                 full = os.path.join(base, fn)
-                z.write(full, os.path.relpath(full, ROOT))
+                # data/, songs/... at the zip's root: the engine can load the zip
+                # as-is from mods/, and "Extract All" makes a working folder
+                z.write(full, os.path.relpath(full, MOD))
     return out
 
 
@@ -207,15 +210,35 @@ def rebuild_voices():
     print(f"zip: {out} ({os.path.getsize(out) / 1e6:.1f} MB)")
 
 
+def rebuild_menus():
+    """Menus, characters, shaders, week and song scripts; the songs' audio and
+    charts are left exactly as they are."""
+    titles = []
+    for make in songs.SONGS:
+        s = make()
+        info = SONG_INFO[s.folder]
+        titles.append(s.title)
+        write(p("songs", s.folder, "scripts", "sleepless.hx"),
+              scripts.song_script(s, info["mode"], info["clock"], "OCT 31 1998"))
+    build_characters()
+    build_menus(titles)
+    menus.build(MOD)
+    out = zip_mod()
+    print(f"zip: {out} ({os.path.getsize(out) / 1e6:.1f} MB)")
+
+
 def main():
     if "--voices" in sys.argv:
         return rebuild_voices()
+    if "--menus" in sys.argv:
+        return rebuild_menus()
     if os.path.isdir(MOD):
         shutil.rmtree(MOD)
     build_characters()
     build_stages()
     results = [build_song(m) for m in songs.SONGS]
     build_menus([r[0] for r in results])
+    menus.build(MOD)
     out = zip_mod()
     for title, length, counts in results:
         print(f"  {title:14s} {int(length // 60)}:{int(length % 60):02d}  player notes {counts}")

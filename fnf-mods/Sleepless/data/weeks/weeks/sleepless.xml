@@ -1,5 +1,5 @@
 <!DOCTYPE codename-engine-week>
-<week name="SLEEPLESS" chars=",bf," sprite="sleepless">
+<week name="SLEEPLESS" chars=",bf," sprite="sleepless" bgColor="#16121F">
 	<song>late-feature</song>
 	<song>cant-sleep</song>
 	<song>reflection</song>

@@ -1,0 +1,58 @@
+<!DOCTYPE codename-titlestate >
+<titlestate>
+	<sprites folder="menus/titlescreen">
+		<sprite name="logo" sprite="logo" x="-16" y="10" beatInterval="1"/>
+	</sprites>
+	<sprites folder="characters">
+		<sprite name="shadow" sprite="bf-shadow" x="150" y="250" scale="0.85" flipX="true" beatInterval="1">
+			<anim name="idle" anim="BF idle dance" fps="24" loop="false"/>
+		</sprite>
+		<sprite name="tv" sprite="tv" x="760" y="150" scale="0.82" beatInterval="1">
+			<anim name="idle" anim="idle" fps="24" loop="false"/>
+		</sprite>
+	</sprites>
+
+	<intro length="16">
+		<text beat="1">
+			<line text="you got home" />
+		</text>
+		<text beat="3">
+			<line text="you got home" />
+			<line text="around midnight" />
+		</text>
+		<text beat="4" />
+
+		<text beat="5">
+			<line text="the movie" />
+			<line text="ran long" />
+		</text>
+		<text beat="7">
+			<line text="the movie" />
+			<line text="ran long" />
+			<line text="lights out" />
+		</text>
+		<text beat="8" />
+
+		<text beat="9">
+			<introtext line="1" />
+		</text>
+		<text beat="11">
+			<introtext line="1" />
+			<introtext line="2" />
+		</text>
+		<text beat="12" />
+
+		<text beat="13">
+			<line text="dont" />
+		</text>
+		<text beat="14">
+			<line text="dont" />
+			<line text="fall" />
+		</text>
+		<text beat="15">
+			<line text="dont" />
+			<line text="fall" />
+			<line text="asleep" />
+		</text>
+	</intro>
+</titlestate>

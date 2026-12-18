@@ -65,9 +65,9 @@ void main() {
 	e = max(e, c.a - flixel_texture2D(bitmap, uv + vec2(0.0, px.y)).a);
 	e = max(e, c.a - flixel_texture2D(bitmap, uv - vec2(0.0, px.y)).a);
 	e = clamp(e, 0.0, 1.0);
-	vec3 body = vec3(0.025, 0.02, 0.05);
+	vec3 body = c.rgb;                       // the sheet is already dark, with glowing eyes
 	vec3 rim = vec3(0.32, 0.38, 0.8) * (0.55 + 0.45 * sin(iTime * 2.5) + glitch * 0.6);
-	gl_FragColor = vec4(mix(body * c.a, rim, e), c.a);
+	gl_FragColor = vec4(mix(body, rim, e), c.a);
 }
 """,
     # Distorted Boyfriend: grey, crushed, blue turned to blood red, torn rows, noise.
@@ -85,14 +85,7 @@ void main() {
 	float off = (2.0 + glitch * 10.0) / openfl_TextureSize.x;
 	float r = flixel_texture2D(bitmap, uv + vec2(off, 0.0)).r;
 	float b = flixel_texture2D(bitmap, uv - vec2(off, 0.0)).b;
-	vec3 src = vec3(r, c.g, b);
-	float a = max(c.a, 0.0001);
-	vec3 s = src / a;
-	float l = dot(s, vec3(0.3, 0.59, 0.11));
-	vec3 col = pow(vec3(l * 0.86, l * 0.95, l), vec3(1.7));
-	col *= 1.0 - (1.0 - smoothstep(0.03, 0.16, l)) * 0.9;
-	float blue = clamp(s.b - max(s.r, s.g), 0.0, 1.0);
-	col += vec3(0.95, 0.04, 0.06) * blue * 2.0;
+	vec3 col = vec3(r, c.g, b) / max(c.a, 0.0001);   // the sheet is already grey and red
 	col += (hash(uv * 300.0 + iTime) - 0.5) * 0.18;
 	col = clamp(col, 0.0, 1.0);
 	gl_FragColor = vec4(col * c.a, c.a);
@@ -173,8 +166,7 @@ function postCreate() {
 			dad.shader = charShader;
 			iconP2.shader = charShader;
 		}
-	} else if (MODE == "shadow") dad.color = 0xFF0C0A14;
-	else if (MODE == "doppel") dad.color = 0xFF9AA4A8;
+	}
 
 	dark = new FlxSprite().makeGraphic(FlxG.width * 4, FlxG.height * 4, 0xFF000000);
 	dark.scrollFactor.set(0, 0);

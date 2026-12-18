@@ -11,8 +11,9 @@ Each character is a PROFILE of settings for that model:
 The songs (music.py) sing with sing() directly, so the game's vocals and
 the sample packs are the same voices.
 
-Each pack also has a "Slicex" folder: one WAV per vowel with every note in
-a row and a slice marker (cue point) at each note, for FL Studio's Slicex.
+Each pack also has the whole chromatic in one WAV (every note in a row, a
+gap and a slice marker at each) for FL Studio's Slicex, plus one with every
+vowel.
 
 Run:  python3 fnf-mods/tools/sleepless/chromatic.py [shadow|bf]
 Out:  fnf-mods/<Name>-Chromatic/, <Name>-Chromatic.zip and <Name>-Chromatic-Slicex.zip
@@ -197,29 +198,40 @@ def note_name(m):
 GAP = 0.25                  # silence between notes in the Slicex files
 
 
+MAIN_VOWEL = {"shadow": "ah", "bf": "ah"}
+SHORT = 1.0                 # note length in the all-vowels file
+
+
 def build_vowel(job):
     who, vowel = job
     P = PROFILES[who]
     out = os.path.join(ROOT, P["folder"])
-    folder = os.path.join(out, vowel)
+    folder = os.path.join(out, "Single notes", vowel)
     os.makedirs(folder, exist_ok=True)
-    regions, row, markers, pos = [], [], [], 0
-    gap = np.zeros(int(GAP * SR))
+    regions, full, short = [], [], []
     for m in range(P["low"], P["high"] + 1):
         name = f"{P['name']} {vowel} {m:03d} {note_name(m)}.wav"
         y = sing(m, vowel, who=who)
         save_wav(y, os.path.join(folder, name))
-        markers.append((pos, f"{vowel} {note_name(m)}"))
-        row += [y, gap]
-        pos += len(y) + len(gap)
+        full.append(y.astype(np.float32))
+        short.append(sing(m, vowel, SHORT, who).astype(np.float32))
         lo = P["low"] - 6 if m == P["low"] else m
         hi = P["high"] + 6 if m == P["high"] else m
         regions.append(f"<region> sample={name} pitch_keycenter={m} lokey={lo} hikey={hi}")
     with open(os.path.join(folder, f"{P['name']} {vowel}.sfz"), "w", newline="\n") as f:
         f.write(f"// {P['name']} chromatic, vowel: " + DESCRIBE[vowel] + "\n<group> ampeg_release=0.15\n" + "\n".join(regions) + "\n")
-    os.makedirs(os.path.join(out, "Slicex"), exist_ok=True)
-    save_wav(np.concatenate(row), os.path.join(out, "Slicex", f"{P['name']} {vowel} Slicex.wav"), markers)
-    return vowel
+    return vowel, full, short
+
+
+def all_in_one(path, takes):
+    """takes: [(audio, label)] -> one WAV, silence between takes, a slice marker on each."""
+    gap = np.zeros(int(GAP * SR), np.float32)
+    row, markers, pos = [], [], 0
+    for y, label in takes:
+        markers.append((pos, label))
+        row += [y, gap]
+        pos += len(y) + len(gap)
+    save_wav(np.concatenate(row), path, markers)
 
 
 def demo(who):
@@ -251,26 +263,28 @@ README = """{name} CHROMATIC
 Vowels
 {vowels}
 
+"Single notes" has every note of every vowel as its own WAV, for samplers.
 File names: "{name} <vowel> <MIDI number> <note>.wav", for example "{name} ah 060 C4.wav".
 Note names use C4 = MIDI 60. FL Studio's piano roll calls that same key C5.
 
-SLICEX (pre-cut)
-  The "Slicex" folder has one WAV per vowel with every note in a row, low to high, and a
-  slice marker at the start of each note (named like "ah C4").
+SLICEX (all in one file)
+  "{name} Chromatic.wav" is the whole chromatic in ONE file: every note from {lo} up to
+  {hi} on "{mv}", one after another, with a short silence between notes.
   1. Add a Slicex channel (Channels > Add one > Slicex).
-  2. Drag a vowel's "... Slicex.wav" onto Slicex. It loads already cut, one note per slice.
-     If you see a "Keep existing markers?"-style choice, keep them. If your FL version
-     shows a single slice instead, use Slicex's "Auto slicing" with the
-     "Medium/Dull auto-slicing" option: there is silence between every note, so it
-     finds the same {nn} cuts.
-  3. Slicex puts slice 1 on its first key and goes up one key per slice, so the keys
-     play {lo}, then up a semitone per key to {hi}. Each slice plays at its own pitch.
-     Move your notes in the piano roll (or the channel's root note) to line them up.
+  2. Drag "{name} Chromatic.wav" onto Slicex. It cuts itself into {nn} slices, one per
+     note (the file also has a slice marker at every note, which Slicex reads).
+  3. Slice 1 is on Slicex's first key, then one key per note, so playing up the
+     keyboard plays the scale. Each slice keeps its own pitch.
+
+  "{name} Chromatic (all vowels).wav" is the same idea with every vowel: all {nn} notes
+  on "ee", then all {nn} on "ih", and so on ({count} slices, 1 second each). Slicex can
+  only put about 128 slices on the keyboard at once, so use the main file for singing
+  and this one to pick vowels from (drag a slice out, or trim the file in Edison).
 
 OTHER SAMPLERS
   Quick way: drag one file (for example the C4 one) onto a Sampler channel. FL pitches it
   across the keyboard.
-  Full chromatic: load a vowel's folder into DirectWave (or any sampler that reads .sfz,
+  Full chromatic: load a vowel's "Single notes" folder into DirectWave (or any sampler that reads .sfz,
   using the .sfz file in each folder) so every key plays its own recorded note.
 
 Listen first: "{name} chromatic demo.ogg" plays a run on "ah" and then every vowel.
@@ -290,18 +304,27 @@ def build(who):
     if os.path.isdir(out):
         shutil.rmtree(out)
     os.makedirs(out)
+    takes = {}
     with Pool() as pool:
-        for v in pool.imap_unordered(build_vowel, [(who, v) for v in VOWELS]):
+        for v, full, short in pool.imap_unordered(build_vowel, [(who, v) for v in VOWELS]):
+            takes[v] = (full, short)
             print(who, "done", v)
+    notes = list(range(P["low"], P["high"] + 1))
+    mv = MAIN_VOWEL[who]
+    all_in_one(os.path.join(out, f"{P['name']} Chromatic.wav"),
+               [(y, note_name(m)) for m, y in zip(notes, takes[mv][0])])
+    all_in_one(os.path.join(out, f"{P['name']} Chromatic (all vowels).wav"),
+               [(y, f"{v} {note_name(m)}") for v in VOWELS for m, y in zip(notes, takes[v][1])])
     demo(who)
     nn = P["high"] - P["low"] + 1
     with open(os.path.join(out, "README.txt"), "w", newline="\n") as f:
         f.write(README.format(name=P["name"], count=len(VOWELS) * nn, nv=len(VOWELS), nn=nn,
-                              lo=note_name(P["low"]), hi=note_name(P["high"]), length=LENGTH, about=ABOUT[who],
+                              lo=note_name(P["low"]), hi=note_name(P["high"]), length=LENGTH, about=ABOUT[who], mv=MAIN_VOWEL[who],
                               vowels="\n".join(f"  {k:4s} {DESCRIBE[k]}" for k in VOWELS)))
     # two zips (each stays under GitHub's 100 MB file limit): the samples, and the Slicex files
-    for suffix, keep in (("", lambda rel: not rel.startswith("Slicex")),
-                         ("-Slicex", lambda rel: rel.startswith("Slicex") or rel == "README.txt")):
+    one = lambda rel: rel.startswith(P["name"] + " Chromatic") and rel.endswith(".wav")
+    for suffix, keep in (("", lambda rel: not one(rel)),
+                         ("-Slicex", lambda rel: one(rel) or rel == "README.txt")):
         z_out = os.path.join(ROOT, P["folder"] + suffix + ".zip")
         if os.path.exists(z_out):
             os.remove(z_out)

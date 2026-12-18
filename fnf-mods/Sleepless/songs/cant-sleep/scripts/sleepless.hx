@@ -89,8 +89,7 @@ function postCreate() {
 			dad.shader = charShader;
 			iconP2.shader = charShader;
 		}
-	} else if (MODE == "shadow") dad.color = 0xFF0C0A14;
-	else if (MODE == "doppel") dad.color = 0xFF9AA4A8;
+	}
 
 	dark = new FlxSprite().makeGraphic(FlxG.width * 4, FlxG.height * 4, 0xFF000000);
 	dark.scrollFactor.set(0, 0);
