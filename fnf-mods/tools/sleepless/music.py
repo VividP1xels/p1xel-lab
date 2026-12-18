@@ -567,6 +567,18 @@ class Song:
                 g[i:i + n] = np.minimum(g[i:i + n], 1 - 0.55 * np.exp(-np.arange(n) / SR / 0.09))
         if self.dist:
             drums.x = np.tanh(drums.x * 2.2) * 0.7
+        if getattr(self, "want_stems", False):
+            # same processing, kept apart so FL Studio gets one file per group
+            gm = g[:, None]
+            self.stems = {
+                "Drums": reverb(drums.x, 1.8, 0.12),
+                "Bass": reverb(bass.x * gm, 1.8, 0.12),
+                "Music": reverb(music.x * gm, 1.8, 0.12) + reverb(music.x * gm, 2.4, 0.18) * 0.5,
+                "Noises and FX": reverb(fx.x, 3.0, 0.5),
+            }
+            for x in self.stems.values():
+                self.post(x)
+            return sum(self.stems.values())
         mix = drums.x + (music.x + bass.x) * g[:, None]
         mix = reverb(mix, 1.8, 0.12) + reverb(music.x * g[:, None], 2.4, 0.18) * 0.5
         mix += reverb(fx.x, 3.0, 0.5)        # noises echo through the house
@@ -587,9 +599,11 @@ class Song:
             if s.get("tapestop"):
                 tape_stop(x, i1 - int(s["tapestop"] * SR), s["tapestop"])
 
-    def render_voices(self):
+    def render_voices(self, only=None):
         vb = Bus(self.length())
         for who, pan, gain in (("opp", -0.15, 0.55), ("bf", 0.15, 0.5)):
+            if only and who != only:
+                continue
             for i, n in enumerate(self.note_list(who)):
                 vb.add(n["t"], voice(n["m"], n["len"] * 0.94, self.voices[who], i), gain, pan)
         x = reverb(vb.x, 1.6, 0.18)

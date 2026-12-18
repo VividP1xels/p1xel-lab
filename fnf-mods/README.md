@@ -66,3 +66,29 @@ This rewrites `fnf-mods/Sleepless/` and `fnf-mods/Sleepless.zip`.
 | `tools/sleepless/rooms.py` | The living room, bedroom and hallway |
 
 The charts come from the same notes that sing the vocals, so every arrow lands on a sung note.
+
+## FL Studio projects
+
+`Sleepless-FL-Projects.zip` has a folder for each song with:
+
+- **`<Song>.mid`**: every part as its own named track (both vocal lines, drums, bass, pad,
+  drone, keys, arp, stabs, music box), with the tempo set and the song's sections saved as markers.
+- **`stems/`**: Drums, Bass, Music, Noises and FX, and one stem per singer. Played together
+  from bar 1 they are the finished song.
+- **`README.txt`**: the steps below, the BPM, bar count and section list.
+
+To open one in FL Studio:
+
+1. Go to File > Import > MIDI file and pick the song's `.mid` with "Start new project" ticked.
+   FL makes one channel per track at the right tempo.
+2. Drag the stems onto the Playlist at bar 1.
+3. Save. That's the `.flp`.
+
+FL Studio's `.flp` format is closed, and no tool can reliably create one from scratch,
+so the export is MIDI plus stems instead. FL opens both directly.
+
+Rebuild the export with:
+
+```bash
+python3 fnf-mods/tools/sleepless/flexport.py
+```
