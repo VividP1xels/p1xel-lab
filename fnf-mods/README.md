@@ -110,7 +110,7 @@ python3 fnf-mods/tools/sleepless/flexport.py
 `BF-Chromatic` and `Shadow-BF-Chromatic` are the two voices the songs are sung with,
 made by `tools/sleepless/chromatic.py`.
 
-- `*-Chromatic-Slicex.zip`: the whole chromatic in one WAV (every note in a row with a gap
-  and a slice marker at each), which Slicex cuts up by itself, plus a version with every
-  vowel.
+- `*-Chromatic-Slicex.zip`: the whole chromatic in one WAV, which Slicex cuts up by itself.
+  Every note goes up a semitone, and the vowel changes on each note in a repeating order
+  (ee, aa, eye, eh, er, oo, oh, ah, ih, aw, uh, ay, ow, oy, then ee again).
 - `*-Chromatic.zip`: every note of every vowel as its own WAV, with `.sfz` maps for samplers.
