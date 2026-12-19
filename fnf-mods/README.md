@@ -108,9 +108,16 @@ python3 fnf-mods/tools/sleepless/flexport.py
 ## Chromatics
 
 `BF-Chromatic` and `Shadow-BF-Chromatic` are the two voices the songs are sung with,
-made by `tools/sleepless/chromatic.py`.
+made by `tools/sleepless/chromatic.py` and `voicebank.py`. They start from a real recorded
+voice (the MBROLA "us2" diphone voice), re-sung at every pitch with the WORLD vocoder, at
+48 kHz / 24-bit. BF has a smaller, brighter throat and a "b" on every note; Shadow BF has a
+much deeper throat, a steady pitch and a whisper under it.
+
+Building them needs `mbrola` and `mbrola-us2` (apt) and `pyworld` (pip). MBROLA voices can
+be shared for free but not sold, so don't use these samples in anything that's sold.
 
 - `*-Chromatic-Slicex.zip`: the whole chromatic in one WAV, which Slicex cuts up by itself.
   Every note goes up a semitone, and the vowel changes on each note in a repeating order
   (ee, aa, eye, eh, er, oo, oh, ah, ih, aw, uh, ay, ow, oy, then ee again).
-- `*-Chromatic.zip`: every note of every vowel as its own WAV, with `.sfz` maps for samplers.
+- `*-Chromatic.zip`: every note of every vowel as its own FLAC (lossless), with `.sfz` maps
+  for samplers.

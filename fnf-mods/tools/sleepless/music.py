@@ -374,14 +374,14 @@ def voice(m, dur, kind, idx):
         return voice_synth(m, dur, kind, idx)
     dur = max(dur, 0.08)
     if kind == "bf":
-        return chromatic.sing(m, BF_VOWELS[idx % len(BF_VOWELS)], dur, "bf") * 1.6
+        return chromatic.sing(m, BF_VOWELS[idx % len(BF_VOWELS)], dur, "bf", SR) * 1.6
     vow = SHADOW_VOWELS[idx % len(SHADOW_VOWELS)]
     if kind == "shadow":
-        return chromatic.sing(m - 12, vow, dur, "shadow") * 1.6
+        return chromatic.sing(m - 12, vow, dur, "shadow", SR) * 1.6
     # doppel: the shadow voice plus itself an octave lower, crushed and chopped
     n = int(dur * SR)
     t = np.arange(n) / SR
-    out = chromatic.sing(m, vow, dur, "shadow")[:n] + 0.7 * chromatic.sing(m - 12, vow, dur, "shadow")[:n]
+    out = chromatic.sing(m, vow, dur, "shadow", SR)[:n] + 0.7 * chromatic.sing(m - 12, vow, dur, "shadow", SR)[:n]
     out = np.tanh(out * 3) * 0.7
     out *= 1 - 0.3 * (np.sin(2 * np.pi * 73 * t[: len(out)]) > 0)    # ring-mod chop
     q = 24
