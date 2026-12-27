@@ -22,17 +22,53 @@ W, H = 560, 700
 FEET_Y = 650                 # where the soles touch the floor
 CX = 290                     # horizontal middle of the stance
 
-SKIN = (104, 98, 134)
-HAIR = (30, 40, 60)
-CAP = (96, 28, 44)
-CAP_FRONT = (128, 120, 140)
-SHIRT = (150, 144, 162)
-SHORTS = (32, 36, 76)
-SHOE = (84, 24, 38)
-SOLE = (150, 146, 168)
-WOOD = (122, 86, 62)
-VOID = (12, 10, 20)
-GLOW = (190, 226, 255)
+# Hit Single-style look: an almost monochrome purple / indigo palette, thick
+# dark-purple ink, hard cel shading in deeper purple, eyes sunk in black shadow
+SKIN = (204, 198, 236)
+HAIR = (126, 128, 214)
+CAP = (88, 46, 78)
+CAP_FRONT = (122, 84, 116)
+SHIRT = (222, 220, 236)
+SHORTS = (100, 98, 176)
+SHOE = (214, 210, 240)
+SOLE = (168, 162, 210)
+WOOD = (142, 104, 118)
+VOID = (14, 8, 24)
+GLOW = (250, 248, 255)        # the pinpoint pupils and the teeth
+INK = (38, 22, 62)
+LOGO = (132, 92, 176)
+SHADE = (0.64, 0.6, 0.86)     # cel shadow: multiply toward deep purple
+
+
+class SketchCanvas(Canvas):
+    """Thick dark-purple ink and hard purple cel shading. Shapes get the
+    slightest wobble from frame to frame, so it feels hand-drawn."""
+
+    def __init__(self, w, h, seed):
+        super().__init__(w, h)
+        rng = np.random.default_rng(seed)
+        self.ph = rng.uniform(0, 2 * math.pi, 8)
+
+    def wob(self, x, y):
+        a = 0.7
+        dx = a * (math.sin(x * 0.07 + self.ph[0]) * math.cos(y * 0.05 + self.ph[1]) + 0.5 * math.sin(y * 0.19 + self.ph[2]))
+        dy = a * (math.cos(x * 0.06 + self.ph[1]) * math.sin(y * 0.07 + self.ph[3]) + 0.5 * math.cos(x * 0.17 + self.ph[0]))
+        return (x + dx, y + dy)
+
+    def mask(self, polys=(), circles=(), lines=()):
+        polys = [[self.wob(x, y) for x, y in poly] for poly in polys]
+        polys += [[self.wob(x, y) for x, y in R.ellipse_pts(cx, cy, r, r, n=28)] for cx, cy, r in circles]
+        lines = [([self.wob(x, y) for x, y in pts], w) for pts, w in lines]
+        return super().mask(polys=polys, lines=lines)
+
+    def part(self, m, color, details=None, shade=12, light=0, outline=5.0, clip=None, **kw):
+        old = R.OUTLINE
+        R.OUTLINE = INK
+        try:
+            super().part(m, color, details=details, shade=max(shade, 10) * 1.3, light=0, outline=outline * 1.15,
+                         shadow_mul=SHADE, light_add=(0, 0, 0), clip=clip)
+        finally:
+            R.OUTLINE = old
 
 
 def polar(p, ang, length):
@@ -140,7 +176,7 @@ def jag(pts, amp, seed, every=1):
 
 
 def draw(p, seed=0):
-    c = Canvas(W, H)
+    c = SketchCanvas(W, H, seed)
     S = R.SS
     st = p["stretch"]
     bob = p["bob"]
@@ -330,44 +366,45 @@ def draw(p, seed=0):
     def face(d, S):
         sq = p["squint"]
         mo = p["mouth"]
-        # glowing slit eyes, uneven: the front one bigger
-        e1 = [rotp(q) for q in [(hx - 64, hy - 10 + sq * 8), (hx - 28, hy - 26), (hx - 22, hy - 2), (hx - 56, hy + 6)]]
-        e2 = [rotp(q) for q in [(hx + 4, hy - 24), (hx + 32, hy - 18 + sq * 6), (hx + 26, hy + 2), (hx + 2, hy - 4)]]
-        for e in (e1, e2):
-            d.polygon([(x * S, y * S) for x, y in e], fill=(10, 8, 16))
-            inner = [((x + sum(q[0] for q in e) / 4) / 2, (y + sum(q[1] for q in e) / 4) / 2) for x, y in e]
-            d.polygon([(x * S, y * S) for x, y in inner], fill=GLOW)
-        # brows: hard angry slashes
-        d.line([(rotp((hx - 70, hy - 34))[0] * S, rotp((hx - 70, hy - 34))[1] * S),
-                (rotp((hx - 18, hy - 40))[0] * S, rotp((hx - 18, hy - 40))[1] * S)], fill=(12, 10, 18), width=int(7 * S))
-        # the grin: jagged, glowing teeth; opens when he sings
-        mx0, mx1, my = hx - 78, hx + 20, hy + 34
+        P = lambda q: (rotp(q)[0] * S, rotp(q)[1] * S)
+        # the eyes sink into black shadow under the cap, with a ragged lower edge
+        band = [(hx - 100, hy - 44), (hx + 40, hy - 50), (hx + 40, hy + 2)]
+        for k in range(12, -1, -1):
+            u = k / 12
+            band.append((lerp(hx - 100, hx + 40, u), hy + 6 + (12 if k % 2 else 0) + 10 * math.sin(u * math.pi) - sq * 8))
+        d.polygon([P(c.wob(*q)) for q in band], fill=VOID)
+        # tiny white pinpoints, one bigger than the other
+        for ex, ey, r in ((hx - 50, hy - 10 + sq * 4, 4.2), (hx + 2, hy - 14 + sq * 3, 3.0)):
+            d.ellipse([P((ex - r, ey - r))[0], P((ex - r, ey - r))[1], P((ex + r, ey + r))[0], P((ex + r, ey + r))[1]], fill=GLOW)
+        # a huge grin full of teeth, stretched almost ear to ear; it opens when he sings
+        mx0, mx1, my = hx - 92, hx + 44, hy + 32
         top, bot = [], []
-        for k in range(11):
-            u = k / 10
+        n = 17
+        for k in range(n):
+            u = k / (n - 1)
             x = lerp(mx0, mx1, u)
             curve = math.sin(math.pi * u)
-            yt = my + 8 * curve - 10 * (1 - curve) - mo * 6
-            yb = yt + 10 + mo * 34 * curve
-            top.append(rotp((x, yt)))
-            bot.append(rotp((x, yb)))
-        d.polygon([(x * S, y * S) for x, y in top + bot[::-1]], fill=(8, 6, 14))
-        teeth_top = []
-        for k in range(len(top) - 1):
-            a0, a1 = top[k], top[k + 1]
-            teeth_top += [a0, ((a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2 + 9 + mo * 4)]
-        teeth_top.append(top[-1])
-        d.polygon([(x * S, y * S) for x, y in teeth_top + top[::-1]], fill=GLOW)
-        if mo > 0.3:
-            tb = []
-            for k in range(len(bot) - 1):
-                a0, a1 = bot[k], bot[k + 1]
-                tb += [a0, ((a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2 - 7)]
-            tb.append(bot[-1])
-            d.polygon([(x * S, y * S) for x, y in tb + bot[::-1]], fill=GLOW)
-        # a crack running down from the eye
-        d.line([(rotp(q)[0] * S, rotp(q)[1] * S) for q in [(hx - 40, hy + 6), (hx - 46, hy + 22), (hx - 38, hy + 30)]],
-               fill=(40, 34, 60), width=int(3 * S))
+            yt = my + 4 * curve - 16 * (1 - curve) ** 1.5 - mo * 4
+            top.append(c.wob(x, yt))
+            bot.append(c.wob(x, yt + 18 * curve + 6 + mo * 30 * curve))
+        d.polygon([P(q) for q in top + bot[::-1]], fill=GLOW)
+        gap = [(q[0], (q[1] + r[1]) / 2 + mo * 2) for q, r in zip(top, bot)]
+        if mo > 0.15:
+            # open: dark gap between the rows of teeth
+            g_top = [(q[0], q[1] + 9 + mo * 3) for q in top]
+            g_bot = [(r[0], r[1] - 9 - mo * 3) for r in bot]
+            d.polygon([P(q) for q in g_top + g_bot[::-1]], fill=VOID)
+        else:
+            d.line([P(q) for q in gap], fill=INK, width=int(3 * S))
+        # lines between the teeth
+        for k in range(1, n - 1):
+            q, r = top[k], bot[k]
+            d.line([P(q), P(((q[0] + r[0]) / 2, (q[1] + r[1]) / 2 - (4 if mo > 0.15 else 0)))], fill=INK, width=int(2.4 * S))
+            d.line([P(((q[0] + r[0]) / 2, (q[1] + r[1]) / 2 + (4 if mo > 0.15 else 0))), P(r)], fill=INK, width=int(2.4 * S))
+        d.line([P(q) for q in top + bot[::-1] + top[:1]], fill=INK, width=int(4 * S))
+        # cheek creases at the ends of the grin
+        for q, dd in ((top[0], -1), (top[-1], 1)):
+            d.line([P(q), P((q[0] + dd * 8, q[1] - 10))], fill=INK, width=int(3 * S))
     c.part(c.mask(polys=[head_poly]), SKIN, details=face, shade=14, light=5)
     # jagged bangs hanging down over the forehead and one eye
     bangs = [rotp(q) for q in [(hx - 96, hy - 44), (hx - 104, hy + 2), (hx - 82, hy - 24), (hx - 76, hy + 10),
@@ -403,23 +440,23 @@ def draw(p, seed=0):
             d.line([(q[0] * S, q[1] * S), ((q[0] + 2) * S, (q[1] + 8) * S)], fill=(70, 66, 96), width=int(3 * S))
     c.part(fist, SKIN, details=knuckles, shade=6, light=3)
 
-    # the glow from the eyes and teeth bleeding out a little
-    img = c.image()
-    a = np.asarray(img).astype(np.float32)
-    bright = (a[..., 2] > 225) & (a[..., 0] > 160) & (a[..., 3] > 200)
-    from scipy import ndimage
-    bloom = ndimage.gaussian_filter(bright.astype(np.float32), 6) * 0.8
-    rgb = a[..., :3] + np.array(GLOW, np.float32) * bloom[..., None]
-    al = np.maximum(a[..., 3], bloom * 200)
-    return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), np.clip(al, 0, 255)]).astype(np.uint8), "RGBA")
+    return c.image()
 
 
 def distorted(img, seed):
-    """A little distorted: slow warp, a glitch tear or two, red/blue fringe."""
-    import shadowsprite
-    arr = np.asarray(img).astype(np.float32) / 255
-    out = shadowsprite.distort(arr, seed)
-    return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA")
+    """A little distorted: a slight warp and, now and then, a torn row."""
+    arr = np.asarray(img).astype(np.float32)
+    Hh, Ww = arr.shape[:2]
+    rng = np.random.default_rng(700 + seed)
+    y = np.arange(Hh)
+    dx = 1.4 * np.sin(2 * np.pi * y / 53 + seed * 0.7)
+    if rng.random() < 0.45:
+        y0 = int(rng.integers(40, Hh - 120))
+        dx[y0:y0 + int(rng.integers(4, 12))] += rng.choice([-1, 1]) * rng.uniform(6, 12)
+    cols = np.arange(Ww)[None, :]
+    src = np.clip(np.round(cols - dx[:, None]).astype(int), 0, Ww - 1)
+    out = np.take_along_axis(arr, src[..., None].repeat(4, axis=2), axis=1)
+    return Image.fromarray(out.astype(np.uint8), "RGBA")
 
 
 def render_frame(job):
