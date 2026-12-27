@@ -121,3 +121,13 @@ be shared for free but not sold, so don't use these samples in anything that's s
   (ee, aa, eye, eh, er, oo, oh, ah, ih, aw, uh, ay, ow, oy, then ee again).
 - `*-Chromatic.zip`: every note of every vowel as its own FLAC (lossless), with `.sfz` maps
   for samplers.
+
+## Mobile (official FNF app)
+
+`Sleepless-Mobile.zip` is the same week ported to the official game's mod format
+(V-Slice / Polymod, API 0.8.x), which the official FNF Mobile app on Android and iOS loads.
+Unzip it and put the `Sleepless` folder in the game's `mods` folder; the README inside lists
+where that is on each device. It has the same songs, charts, characters, rooms, VHS shaders,
+story cards and scares. The menus stay the game's own.
+
+Rebuild it with `python3 fnf-mods/tools/sleepless/vslice.py` (after `build.py`).
