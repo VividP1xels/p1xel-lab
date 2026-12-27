@@ -37,7 +37,9 @@ VOID = (14, 8, 24)
 GLOW = (250, 248, 255)        # the pinpoint pupils and the teeth
 INK = (38, 22, 62)
 LOGO = (132, 92, 176)
-SHADE = (0.64, 0.6, 0.86)     # cel shadow: multiply toward deep purple
+SLEEVE = (74, 54, 122)        # long dark sleeves under the T-shirt
+PANTS = (98, 96, 178)         # baggy ripped jeans
+SHADE = (0.55, 0.5, 0.8)      # cel shadow: multiply toward deep purple
 
 
 class SketchCanvas(Canvas):
@@ -65,7 +67,7 @@ class SketchCanvas(Canvas):
         old = R.OUTLINE
         R.OUTLINE = INK
         try:
-            super().part(m, color, details=details, shade=max(shade, 10) * 1.3, light=0, outline=outline * 1.15,
+            super().part(m, color, details=details, shade=max(shade, 10) * 1.7, light=0, outline=outline * 1.15,
                          shadow_mul=SHADE, light_add=(0, 0, 0), clip=clip)
         finally:
             R.OUTLINE = old
@@ -263,15 +265,53 @@ def draw(p, seed=0):
             d.polygon([(x * S, y * S) for x, y in left + right[::-1]], fill=(170, 150, 140, int(255 * alpha)))
             c.paint(lay)
 
-    # --- back to front
-    # back leg + shoe
-    c.part(limb_mask(leg_b, 30), SKIN, shade=7, light=0)
+    def jeans_leg(pts, side_seed, bunch=1.0):
+        """A baggy jeans leg along the leg's line: wide, a little wider at the
+        knee, bunched and frayed at the bottom over the shoe, with rips."""
+        line = R.spline(pts, closed=False, steps=10)
+        left, right = [], []
+        n = len(line)
+        for i, (x, y) in enumerate(line):
+            j = min(i + 1, n - 1)
+            k0 = max(i - 1, 0)
+            dx, dy = line[j][0] - line[k0][0], line[j][1] - line[k0][1]
+            ln = math.hypot(dx, dy) or 1
+            nx, ny = -dy / ln, dx / ln
+            t = i / (n - 1)
+            w = 27 + 6 * math.sin(math.pi * t) + 10 * max(0, t - 0.8) / 0.2 * bunch
+            left.append((x + nx * w, y + ny * w))
+            right.append((x - nx * w, y - ny * w))
+        # frayed bottom edge
+        hem = []
+        a0, b0 = right[-1], left[-1]
+        for k in range(7):
+            u = k / 6
+            hem.append((lerp(a0[0], b0[0], u), lerp(a0[1], b0[1], u) + (9 if k % 2 else 0)))
+        poly = jag(left + hem[::-1][::-1] if False else left + hem[::-1], 1.5, side_seed) + right[::-1]
+        poly = left + list(reversed(hem)) + right[::-1]
+        knee = line[int(n * 0.5)]
+
+        def rips(d, S):
+            # a torn knee showing the dark underneath, and a couple of slashes
+            pts_ = jag(R.ellipse_pts(knee[0] - 2, knee[1], 15, 10, n=12), 3.5, side_seed + 5)
+            d.polygon([(x * S, y * S) for x, y in pts_], fill=VOID)
+            for k in range(3):
+                d.line([((knee[0] - 12) * S, (knee[1] - 6 + k * 6) * S), ((knee[0] + 12) * S, (knee[1] - 4 + k * 6) * S)],
+                       fill=(196, 194, 232), width=int(2 * S))
+            q = line[int(n * 0.25)]
+            d.line([((q[0] - 10) * S, (q[1] - 4) * S), ((q[0] + 8) * S, (q[1] + 6) * S)], fill=INK, width=int(3 * S))
+            q = line[int(n * 0.78)]
+            d.line([((q[0] - 12) * S, q[1] * S), ((q[0] + 10) * S, (q[1] + 2) * S)], fill=(150, 148, 214), width=int(3 * S))
+        return c.mask(polys=[poly]), rips
+
+    # back leg: shoe, then the jeans over its top
     shoe(foot_b, False, 1)
-    # back arm
-    c.part(limb_mask(arm_b, 28), SKIN, shade=7, light=2)
-    c.part(limb_mask(arm_b[:2] + [polar(arm_b[0], p["arm_b"][0], 34)], 40)[None] if False else
-           c.mask(lines=[([arm_b[0], polar(arm_b[0], p["arm_b"][0], 36)], 40)]), SHIRT, shade=8, light=2)
-    c.part(c.mask(circles=[(arm_b[2][0], arm_b[2][1], 20)]), SKIN, shade=5, light=2)
+    m, det = jeans_leg(leg_b, 11)
+    c.part(m, PANTS, details=det, shade=12)
+    # back arm: long dark sleeve, torn T-shirt sleeve, pale fist
+    c.part(limb_mask(arm_b, 30), SLEEVE, shade=8)
+    c.part(c.mask(lines=[([arm_b[0], polar(arm_b[0], p["arm_b"][0], 34)], 46)]), SHIRT, shade=10)
+    c.part(c.mask(circles=[(arm_b[2][0], arm_b[2][1], 21)]), SKIN, shade=6)
 
     behind = -90 < bat_ang < 20          # pointing up/back: behind the body
     if p["smear"] is not None:
@@ -281,24 +321,13 @@ def draw(p, seed=0):
     if behind:
         bat_layer(bat_ang)
 
-    # shorts (ripped) and front leg
-    sx0, sx1 = hip[0] - 62, hip[0] + 62
-    sy0, sy1 = hip[1] - 16, hip[1] + 82
-    # two legs with a gap between them
-    shorts_poly = jag([(sx0 + 6, sy0), (sx1 - 4, sy0), (sx1 + 10, sy1), (hip[0] + 12, sy1 + 2),
-                       (hip[0] + 2, sy0 + 46), (hip[0] - 8, sy1 + 2), (sx0 - 12, sy1)], 2, seed)
-
-    def shorts_detail(d, S):
-        # a tear on one leg and a frayed cuff
-        tx, ty = sx1 - 30, sy1 - 22
-        d.polygon([((tx - 10) * S, (ty - 8) * S), ((tx + 4) * S, (ty - 14) * S), ((tx + 12) * S, (ty + 2) * S),
-                   ((tx + 2) * S, (ty + 10) * S), ((tx - 8) * S, (ty + 6) * S)], fill=SKIN)
-        for k in range(6):
-            fx = sx0 + 4 + k * 9
-            d.polygon([((fx) * S, (sy1 - 2) * S), ((fx + 4) * S, (sy1 + 7) * S), ((fx + 8) * S, (sy1 - 2) * S)], fill=SHORTS)
-    c.part(limb_mask(leg_f, 31), SKIN, shade=7, light=2)
+    # front leg, and the waist of the jeans joining the two legs
     shoe(foot_f, False, 2)
-    c.part(c.mask(polys=[shorts_poly]), SHORTS, details=shorts_detail, shade=10, light=4)
+    m, det = jeans_leg(leg_f, 22)
+    c.part(m, PANTS, details=det, shade=12)
+    waist = [(hip[0] - 62, hip[1] - 18), (hip[0] + 62, hip[1] - 18), (hip[0] + 60, hip[1] + 40),
+             (hip[0] + 4, hip[1] + 52), (hip[0] - 60, hip[1] + 44)]
+    c.part(c.mask(polys=[waist]), PANTS, shade=12)
 
     # torso: the shirt, with a ripped hem and holes
     t_top = (neck[0], neck[1] + 4)
@@ -314,10 +343,10 @@ def draw(p, seed=0):
     # rounded shoulders, a slight taper to the waist, then the torn hem
     up = lambda q, d: polar(q, -90 + lean, d)
     side = lambda q, d: polar(q, lean, d)
-    ctrl = [side(up(hip, 10), -60), side(up(hip, torso_len * 0.55), -66), side(up(hip, torso_len - 6), -62),
-            side(up(hip, torso_len + 6), -36), side(up(hip, torso_len + 2), -12), side(up(hip, torso_len + 2), 12),
-            side(up(hip, torso_len + 6), 34), side(up(hip, torso_len - 6), 58), side(up(hip, torso_len * 0.55), 60),
-            side(up(hip, 10), 56)]
+    ctrl = [side(up(hip, -12), -70), side(up(hip, torso_len * 0.55), -72), side(up(hip, torso_len - 6), -68),
+            side(up(hip, torso_len + 6), -38), side(up(hip, torso_len - 4), -14), side(up(hip, torso_len - 4), 14),
+            side(up(hip, torso_len + 6), 36), side(up(hip, torso_len - 6), 64), side(up(hip, torso_len * 0.55), 68),
+            side(up(hip, -12), 66)]
     shirt_poly = R.spline(ctrl, closed=False, steps=8) + hem[::-1][::-1] if False else R.spline(ctrl, closed=False, steps=8)
     a2, b2 = ctrl[-1], ctrl[0]
     for k in range(teeth + 1):
@@ -349,18 +378,29 @@ def draw(p, seed=0):
     ht = p["head"]
     rotp = lambda q: R.rot(q, ht, (hx, hy + 40))
     spikes = []
-    # spikes out the back and top from under the cap
-    for k, (ang, ln, wd) in enumerate(((-20, 150, 18), (-2, 158, 16), (16, 146, 15), (32, 128, 13), (-40, 136, 16),
-                                       (48, 112, 12))):
-        base = (hx + 40, hy - 30)
-        tip = (hx + math.cos(math.radians(ang)) * ln, hy - 40 + math.sin(math.radians(ang)) * ln * 0.8)
+    # a big messy mop sticking out the back and top from under the cap, in two layers
+    hair_back = []
+    for k, (ang, ln, wd) in enumerate(((-58, 140, 20), (-36, 168, 20), (-16, 182, 19), (4, 178, 18), (22, 164, 17),
+                                       (40, 142, 15), (58, 118, 13), (74, 100, 12), (-80, 120, 18))):
+        base = (hx + 26, hy - 26)
+        tip = (base[0] + math.cos(math.radians(ang)) * ln, base[1] + math.sin(math.radians(ang)) * ln * 0.85)
+        l = (base[0] + math.cos(math.radians(ang - 90)) * wd * 2.4, base[1] + math.sin(math.radians(ang - 90)) * wd * 2.4)
+        r = (base[0] + math.cos(math.radians(ang + 90)) * wd * 2.4, base[1] + math.sin(math.radians(ang + 90)) * wd * 2.4)
+        # a slight curl at the tip
+        mid = ((l[0] + tip[0]) / 2 + 6, (l[1] + tip[1]) / 2 - 6)
+        hair_back.append([rotp(l), rotp(mid), rotp(tip), rotp(r)])
+    c.part(c.mask(polys=hair_back), HAIR, shade=10)
+    for k, (ang, ln, wd) in enumerate(((-26, 120, 12), (10, 130, 11), (44, 104, 10))):
+        base = (hx + 40, hy - 10)
+        tip = (base[0] + math.cos(math.radians(ang)) * ln, base[1] + math.sin(math.radians(ang)) * ln * 0.85)
         l = (base[0] + math.cos(math.radians(ang - 90)) * wd * 2.2, base[1] + math.sin(math.radians(ang - 90)) * wd * 2.2)
         r = (base[0] + math.cos(math.radians(ang + 90)) * wd * 2.2, base[1] + math.sin(math.radians(ang + 90)) * wd * 2.2)
         spikes.append([rotp(l), rotp(tip), rotp(r)])
-    c.part(c.mask(polys=spikes), HAIR, shade=8, light=5)
-    head_poly = [rotp(q) for q in R.spline([(hx - 92, hy - 10), (hx - 70, hy - 70), (hx + 10, hy - 88), (hx + 80, hy - 58),
-                                            (hx + 92, hy + 10), (hx + 62, hy + 74), (hx - 10, hy + 92), (hx - 80, hy + 60)])]
-    ear = [rotp(q) for q in [(hx + 70, hy - 4), (hx + 104, hy - 40), (hx + 96, hy + 14), (hx + 74, hy + 30)]]
+    c.part(c.mask(polys=spikes), (150, 152, 230), shade=8)
+    head_poly = [rotp(q) for q in R.spline([(hx - 104, hy - 12), (hx - 80, hy - 78), (hx + 10, hy - 98), (hx + 90, hy - 64),
+                                            (hx + 102, hy + 10), (hx + 70, hy + 80), (hx - 12, hy + 100), (hx - 92, hy + 66)])]
+    # a long pointed ear sweeping back
+    ear = [rotp(q) for q in [(hx + 74, hy - 8), (hx + 140, hy - 58), (hx + 104, hy + 4), (hx + 86, hy + 34)]]
     c.part(c.mask(polys=[ear]), SKIN, shade=6, light=3)
 
     def face(d, S):
@@ -407,9 +447,9 @@ def draw(p, seed=0):
             d.line([P(q), P((q[0] + dd * 8, q[1] - 10))], fill=INK, width=int(3 * S))
     c.part(c.mask(polys=[head_poly]), SKIN, details=face, shade=14, light=5)
     # jagged bangs hanging down over the forehead and one eye
-    bangs = [rotp(q) for q in [(hx - 96, hy - 44), (hx - 104, hy + 2), (hx - 82, hy - 24), (hx - 76, hy + 10),
-                               (hx - 58, hy - 28), (hx - 44, hy - 2), (hx - 30, hy - 34), (hx - 6, hy - 18),
-                               (hx + 6, hy - 46), (hx + 30, hy - 32), (hx + 34, hy - 60), (hx - 60, hy - 66)]]
+    bangs = [rotp(q) for q in [(hx - 108, hy - 50), (hx - 122, hy + 14), (hx - 92, hy - 22), (hx - 86, hy + 20),
+                               (hx - 62, hy - 26), (hx - 52, hy + 8), (hx - 32, hy - 32), (hx - 12, hy - 6),
+                               (hx - 2, hy - 44), (hx + 26, hy - 24), (hx + 40, hy - 62), (hx - 60, hy - 76)]]
     c.part(c.mask(polys=[bangs]), HAIR, shade=6, light=5)
 
     # the cap, backwards, torn brim sticking out behind
@@ -430,8 +470,10 @@ def draw(p, seed=0):
     # front arm and the bat in his fist
     if not behind:
         bat_layer(bat_ang)
-    c.part(limb_mask(arm_f, 29), SKIN, shade=7, light=3)
-    c.part(c.mask(lines=[([arm_f[0], polar(arm_f[0], p["arm_f"][0], 38)], 42)]), SHIRT, shade=8, light=3)
+    c.part(limb_mask(arm_f, 31), SLEEVE, shade=8)
+    sl_end = polar(arm_f[0], p["arm_f"][0], 38)
+    c.part(c.mask(polys=[jag(R.ellipse_pts((arm_f[0][0] + sl_end[0]) / 2, (arm_f[0][1] + sl_end[1]) / 2, 30, 24,
+                                            p["arm_f"][0], n=14), 4, seed + 9)]), SHIRT, shade=10)
     fist = c.mask(circles=[(hand[0], hand[1], 23)])
 
     def knuckles(d, S):
