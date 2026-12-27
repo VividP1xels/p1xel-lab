@@ -283,7 +283,7 @@ TITLE_XML = """<!DOCTYPE codename-titlestate >
 		<sprite name="logo" sprite="logo" x="{lx}" y="10" beatInterval="1"/>
 	</sprites>
 	<sprites folder="characters">
-		<sprite name="shadow" sprite="bf-shadow" x="73" y="45" scale="0.85" flipX="true" beatInterval="1">
+		<sprite name="shadow" sprite="bf-shadow" x="94" y="48" scale="0.85" flipX="true" beatInterval="1">
 			<anim name="idle" anim="BF idle dance" fps="24" loop="false"/>
 		</sprite>
 		<sprite name="tv" sprite="tv" x="760" y="150" scale="0.82" beatInterval="1">

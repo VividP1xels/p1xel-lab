@@ -35,6 +35,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import music    # noqa: E402
 import scripts  # noqa: E402
+import shadowbf  # noqa: E402
 import shadowsprite  # noqa: E402
 import songs    # noqa: E402
 
@@ -100,6 +101,21 @@ def mirrored_bf(name, asset, icon_id, sx=1.0, sy=1.0, swing=False):
             "animations": anims}
 
 
+def shadow_bf():
+    """Shadow BF is drawn from scratch on one fixed rig: no per-animation offsets.
+    The game stands a character on the bottom-middle of its frame; his feet sit
+    above the frame's bottom and a little off-centre once mirrored."""
+    anims = [{"name": SWAP.get(a, a), "prefix": pre, "offsets": [0, 0], "frameRate": 24, "looped": False}
+             for a, pre, _, _ in shadowsprite.CNE_ANIMS]
+    anims.append({"name": "swing", "prefix": "BF swing", "offsets": [0, 0], "frameRate": 18, "looped": False})
+    dx = shadowbf.W / 2 - shadowbf.FEET_MIRRORED_X
+    dy = shadowbf.H - shadowbf.FEET_Y
+    return {"version": "1.0.0", "name": "Shadow BF", "renderType": "sparrow", "assetPath": "characters/bf-shadow",
+            "flipX": True, "scale": 1.0, "singTime": 8.0, "startingAnimation": "idle",
+            "offsets": [round(dx), round(dy)], "cameraOffsets": [0, -40],
+            "healthIcon": {"id": "sl-shadow", "flipX": False}, "animations": anims}
+
+
 def build_characters():
     for f in ("tv.png", "tv.xml", "bf-shadow.png", "bf-shadow.xml", "bf-double.png", "bf-double.xml"):
         copy(f"images/characters/{f}", f"images/characters/{f}")
@@ -114,7 +130,7 @@ def build_characters():
                        for n, pre in (("idle", "idle"), ("singLEFT", "left"), ("singDOWN", "down"),
                                       ("singUP", "up"), ("singRIGHT", "right"))],
     })
-    write_json(p("data", "characters", "sl-shadow.json"), mirrored_bf("Shadow BF", "bf-shadow", "sl-shadow", shadowsprite.SX, shadowsprite.SY, swing=True))
+    write_json(p("data", "characters", "sl-shadow.json"), shadow_bf())
     write_json(p("data", "characters", "sl-double.json"), mirrored_bf("Distorted BF", "bf-double", "sl-double"))
 
 

@@ -516,42 +516,45 @@ def tear(tile):
     return Image.fromarray(a, "RGBA")
 
 
-def build(out_images, pack):
-    """Write characters/bf-shadow.* and bf-double.* plus icons into out_images
-    (a mod's images/ folder). pack is build.pack."""
+def build(out_images, pack, shadow_too=False):
+    """Write characters/bf-double.* (and, with shadow_too, the old recoloured
+    bf-shadow.*) plus icons into out_images (a mod's images/ folder). Shadow BF
+    is now drawn from scratch in shadowbf.py. pack is build.pack."""
     from multiprocessing import Pool
     frames = frames_from_engine()
     names = [n for n, _ in frames]
     with Pool() as pool:
-        feats = pool.map(_features, frames)
-        grins = fill_from_neighbours(names, [f[0] for f in feats], [f[2] for f in feats])
-        grips = fill_from_neighbours(names, [f[1] for f in feats], [f[2] for f in feats])
+        shadow = []
+        if shadow_too:
+            feats = pool.map(_features, frames)
+            grins = fill_from_neighbours(names, [f[0] for f in feats], [f[2] for f in feats])
+            grips = fill_from_neighbours(names, [f[1] for f in feats], [f[2] for f in feats])
 
-        # Boyfriend's sheet repeats the same drawing across many frames: draw each
-        # once per distortion variant, and let repeated frames share it
-        pos_in_anim, uniq, frame_job = {}, {}, []
-        for i, (n, full) in enumerate(frames):
-            k = pos_in_anim.get(anim_of(n), 0)
-            pos_in_anim[anim_of(n)] = k + 1
-            key = (KEYS[n], (k // 4) % VARIANTS)
-            if key not in uniq:
-                uniq[key] = (n, full, len(uniq), grins[i], grips[i])
-            frame_job.append(key)
-        keys = list(uniq)
-        drawn = dict(zip(keys, [to_img(arr) for _, arr in pool.map(shadow_frame, [uniq[k] for k in keys])]))
-        shadow = [(n, drawn[frame_job[i]]) for i, (n, _) in enumerate(frames)]
-        # the swing, built from the "up" pose (wind-up) and the "down" pose (strike)
-        first = {}
-        for i, n in enumerate(names):
-            first.setdefault(anim_of(n), i)
-        idle_shape = frames[first["BF idle dance"]][1].shape[:2]
-        sjobs, prev = [], None
-        for i, (pose, ang) in enumerate(SWING):
-            k = first[pose]
-            smear = prev if (prev is not None and i >= 7) else None
-            sjobs.append((i, pose, ang, frames[k][1], idle_shape, grins[k], grips[k], smear))
-            prev = ang
-        shadow += [(n, to_img(arr)) for n, arr in pool.map(swing_frame, sjobs)]
+            # Boyfriend's sheet repeats the same drawing across many frames: draw each
+            # once per distortion variant, and let repeated frames share it
+            pos_in_anim, uniq, frame_job = {}, {}, []
+            for i, (n, full) in enumerate(frames):
+                k = pos_in_anim.get(anim_of(n), 0)
+                pos_in_anim[anim_of(n)] = k + 1
+                key = (KEYS[n], (k // 4) % VARIANTS)
+                if key not in uniq:
+                    uniq[key] = (n, full, len(uniq), grins[i], grips[i])
+                frame_job.append(key)
+            keys = list(uniq)
+            drawn = dict(zip(keys, [to_img(arr) for _, arr in pool.map(shadow_frame, [uniq[k] for k in keys])]))
+            shadow = [(n, drawn[frame_job[i]]) for i, (n, _) in enumerate(frames)]
+            # the swing, built from the "up" pose (wind-up) and the "down" pose (strike)
+            first = {}
+            for i, n in enumerate(names):
+                first.setdefault(anim_of(n), i)
+            idle_shape = frames[first["BF idle dance"]][1].shape[:2]
+            sjobs, prev = [], None
+            for i, (pose, ang) in enumerate(SWING):
+                k = first[pose]
+                smear = prev if (prev is not None and i >= 7) else None
+                sjobs.append((i, pose, ang, frames[k][1], idle_shape, grins[k], grips[k], smear))
+                prev = ang
+            shadow += [(n, to_img(arr)) for n, arr in pool.map(swing_frame, sjobs)]
 
         dkeys, djobs = {}, []
         for i, (n, f) in enumerate(frames):
@@ -564,7 +567,7 @@ def build(out_images, pack):
     os.makedirs(os.path.join(out_images, "characters"), exist_ok=True)
     os.makedirs(os.path.join(out_images, "icons"), exist_ok=True)
     results = {}
-    for name, rendered in (("bf-shadow", shadow), ("bf-double", double)):
+    for name, rendered in ((("bf-shadow", shadow), ("bf-double", double)) if shadow_too else (("bf-double", double),)):
         sheet, xml = pack(rendered, name)
         sheet.save(os.path.join(out_images, "characters", f"{name}.png"), optimize=True)
         with open(os.path.join(out_images, "characters", f"{name}.xml"), "w", encoding="utf-8") as f:

@@ -1,9 +1,9 @@
 <!DOCTYPE codename-engine-character>
-<character x="-81" y="110" sprite="bf-shadow" flipX="true" isPlayer="true" icon="bf-shadow" color="#1E1A2E">
-	<anim name="idle" anim="BF idle dance" x="-5" y="0" fps="24" loop="false"/>
-	<anim name="singUP" anim="BF NOTE UP0" x="-38" y="30" fps="24" loop="false"/>
-	<anim name="singLEFT" anim="BF NOTE LEFT0" x="6" y="-8" fps="24" loop="false"/>
-	<anim name="singRIGHT" anim="BF NOTE RIGHT0" x="-47" y="-7" fps="24" loop="false"/>
-	<anim name="singDOWN" anim="BF NOTE DOWN0" x="-16" y="-56" fps="24" loop="false"/>
-	<anim name="swing" anim="BF swing" x="-5" y="0" fps="18" loop="false"/>
+<character x="-65" y="112" sprite="bf-shadow" flipX="true" isPlayer="true" icon="bf-shadow" color="#1E1A2E">
+	<anim name="idle" anim="BF idle dance" x="0" y="0" fps="24" loop="false"/>
+	<anim name="singUP" anim="BF NOTE UP0" x="0" y="0" fps="24" loop="false"/>
+	<anim name="singLEFT" anim="BF NOTE LEFT0" x="0" y="0" fps="24" loop="false"/>
+	<anim name="singRIGHT" anim="BF NOTE RIGHT0" x="0" y="0" fps="24" loop="false"/>
+	<anim name="singDOWN" anim="BF NOTE DOWN0" x="0" y="0" fps="24" loop="false"/>
+	<anim name="swing" anim="BF swing" x="0" y="0" fps="18" loop="false"/>
 </character>

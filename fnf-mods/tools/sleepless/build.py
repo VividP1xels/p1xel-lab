@@ -21,6 +21,7 @@ import menus      # noqa: E402
 import music      # noqa: E402
 import rooms      # noqa: E402
 import scripts    # noqa: E402
+import shadowbf      # noqa: E402
 import shadowsprite  # noqa: E402
 import songs      # noqa: E402
 import tv         # noqa: E402
@@ -102,23 +103,31 @@ def build_characters():
     # shadowsprite.py (padded for smoke); the song scripts add the moving shaders.
     print("drawing Shadow BF and Distorted BF...")
     menus.engine()
-    shadowsprite.build(os.path.join(MOD, "images"), pack)
+    shadowsprite.build(os.path.join(MOD, "images"), pack)        # Distorted BF
+    shadowbf.build(os.path.join(MOD, "images"), pack)            # Shadow BF, drawn from scratch
     # Boyfriend's own frame is 411x412 at (0, 350) from the stage point. The new
     # sheets are padded (and Shadow BF is also scaled), so place them so the feet
     # and the middle stay where Boyfriend's would be.
+    # Boyfriend's own frame is 411x412 at (0, 350) from the stage point, feet at
+    # about (205, 762). Place both so their feet land there.
     P, PT = shadowsprite.PAD, shadowsprite.PAD_TOP
-    for name, color, sx, sy, swing in (("bf-shadow", "#1E1A2E", shadowsprite.SX, shadowsprite.SY, True),
-                                       ("bf-double", "#8A9AA0", 1.0, 1.0, False)):
-        x = round(411 / 2 - (411 + 2 * P) * sx / 2)
-        y = round(350 + 412 - (PT + 412) * sy)
-        anims = []
-        for anim, prefix, ox, oy in shadowsprite.CNE_ANIMS:
-            anims.append(f'\t<anim name="{anim}" anim="{prefix}" x="{round(ox * sx)}" y="{round(oy * sy)}" fps="24" loop="false"/>')
-        if swing:
-            ox, oy = shadowsprite.POSE_OFFSET["BF idle dance"]
-            anims.append(f'\t<anim name="swing" anim="BF swing" x="{round(ox * sx)}" y="{round(oy * sy)}" fps="18" loop="false"/>')
-        write(p("data", "characters", f"{name}.xml"), f"""<!DOCTYPE codename-engine-character>
-<character x="{x}" y="{y}" sprite="{name}" flipX="true" isPlayer="true" icon="{name}" color="{color}">
+    # Distorted BF: Boyfriend's poses, padded
+    x, y = -P, 350 - PT
+    anims = [f'\t<anim name="{a}" anim="{pre}" x="{ox}" y="{oy}" fps="24" loop="false"/>'
+             for a, pre, ox, oy in shadowsprite.CNE_ANIMS]
+    write(p("data", "characters", "bf-double.xml"), f"""<!DOCTYPE codename-engine-character>
+<character x="{x}" y="{y}" sprite="bf-double" flipX="true" isPlayer="true" icon="bf-double" color="#8A9AA0">
+""" + "\n".join(anims) + """
+</character>
+""")
+    # Shadow BF: his own drawing, one fixed rig, so no per-animation offsets
+    x = round(205 - shadowbf.FEET_MIRRORED_X)
+    y = round(762 - shadowbf.FEET_Y)
+    anims = [f'\t<anim name="{a}" anim="{pre}" x="0" y="0" fps="24" loop="false"/>'
+             for a, pre, _, _ in shadowsprite.CNE_ANIMS]
+    anims.append('\t<anim name="swing" anim="BF swing" x="0" y="0" fps="18" loop="false"/>')
+    write(p("data", "characters", "bf-shadow.xml"), f"""<!DOCTYPE codename-engine-character>
+<character x="{x}" y="{y}" sprite="bf-shadow" flipX="true" isPlayer="true" icon="bf-shadow" color="#1E1A2E">
 """ + "\n".join(anims) + """
 </character>
 """)
