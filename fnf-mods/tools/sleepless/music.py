@@ -259,6 +259,18 @@ def tv_click():
     return whine + pop + static(0.6) * np.exp(-t * 20)
 
 
+def thunk():
+    """The bat landing: a deep body hit, a woody crack and a ringing in the ears."""
+    n = int(2.2 * SR)
+    t = np.arange(n) / SR
+    body = np.sin(2 * np.pi * (55 + 90 * np.exp(-t * 30)) * t) * np.exp(-t * 9)
+    crack = filt(_rng.uniform(-1, 1, n), "bandpass", [900, 4200]) * np.exp(-t * 60) * 1.6
+    knock_ = filt(_rng.uniform(-1, 1, n), "lowpass", 300) * np.exp(-t * 14) * 2.5
+    ring = np.sin(2 * np.pi * 3100 * t) * 0.07 * np.clip(t / 0.2, 0, 1) * np.exp(-t * 1.1)
+    x = np.tanh((body + crack + knock_) * 1.8) + ring
+    return np.stack([x, x], 1) * 0.9
+
+
 def tick():
     n = int(0.04 * SR)
     t = np.arange(n) / SR

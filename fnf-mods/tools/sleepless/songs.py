@@ -90,14 +90,15 @@ def cant_sleep():
                   sfx=[(8, 0, "knock", -0.7)])
     s.trade(d["start"], [D1, D2, D3, D4])
     s.section("outro", 4, ["i", "i", "VI", "i"], 0, drums="heart", pad=False, drone=True, tick=True,
-              sfx=[(3, 0, "knock", -0.7)], dark=True)
+              sfx=[(3, 0, "knock", -0.7)], dark=True,
+              ko=dict(bar=1, card=["1:31 AM", "Something hit you.", "Everything went dark."]))
     return s
 
 
 def reflection():
     s = Song("Reflection", "reflection", 160, 2, 62, seed=3, opp_voice="doppel", dist=True)
     s.section("intro", 8, ["i", "II"], 0, drums="kick", drums_from=4, pad=False, drone=True, riser=2, stutter=[3, 7],
-              card=["3:33 AM", "The noises stopped.", "Someone is in the hallway."], dark=True)
+              card=["3:33 AM", "You wake up in the hallway.", "Someone is standing over you."], dark=True)
     a = s.section("verse", 16, ["i", "VI", "II", "V"], 1, drums="groove", bass="drive", drone=True, stutter=[7, 15])
     s.trade(a["start"], [W1, W2, W3, W4])
     b = s.section("build", 8, ["VI", "VII", "i", "i"], 2, drums="groove", bass="drive", arp=True, roll=True, riser=1)
@@ -115,7 +116,7 @@ def reflection():
                   finale=True, glitch=True)
     s.duet(f["start"], [E1, E2, E3, E4, E2, E1, E4, E3])
     s.section("outro", 4, ["i"], 0, drums="none", pad=False, drone=True, tapestop=2.5, dark=True,
-              endcard=["6:00 AM", "You wake up on the hallway floor.", "The mirror is empty."])
+              endcard=["6:00 AM", "The sun is up.", "The mirror is empty."])
     return s
 
 

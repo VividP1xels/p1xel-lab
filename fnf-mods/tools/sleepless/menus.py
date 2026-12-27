@@ -283,7 +283,7 @@ TITLE_XML = """<!DOCTYPE codename-titlestate >
 		<sprite name="logo" sprite="logo" x="{lx}" y="10" beatInterval="1"/>
 	</sprites>
 	<sprites folder="characters">
-		<sprite name="shadow" sprite="bf-shadow" x="150" y="250" scale="0.85" flipX="true" beatInterval="1">
+		<sprite name="shadow" sprite="bf-shadow" x="73" y="45" scale="0.85" flipX="true" beatInterval="1">
 			<anim name="idle" anim="BF idle dance" fps="24" loop="false"/>
 		</sprite>
 		<sprite name="tv" sprite="tv" x="760" y="150" scale="0.82" beatInterval="1">
@@ -471,8 +471,6 @@ DISABLE_LANGUAGES=true
 
 def build(mod):
     engine()
-    print("menus: characters...")
-    build_characters(mod)
     print("menus: buttons, logo, backgrounds...")
     build_buttons(mod)
     fw, fh = build_logo(mod)

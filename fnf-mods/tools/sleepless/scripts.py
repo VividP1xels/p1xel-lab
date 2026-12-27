@@ -128,6 +128,7 @@ var section:Int = -1;
 var dadBaseX:Float = 0;
 var cardOutBeat:Int = 6;
 var drain:Float = 0;
+var koReveal:Bool = false;
 
 function makeText(x:Float, y:Float, size:Int, s:String):FlxText {
 	var t = new FlxText(x, y, 0, s);
@@ -261,6 +262,23 @@ function flashWord(s:String) {
 	new FlxTimer().start(0.26, function(tmr) { bigText.visible = false; });
 }
 
+// The knockout at the end of Can't Sleep: he steps into the light, swings, THUNK.
+function knockout() {
+	FlxG.sound.play(Paths.sound("sl-thunk"));
+	camGame.flash(0xFFFFFFFF, 0.3);
+	camGame.shake(0.03, 0.45);
+	camHUD.shake(0.02, 0.45);
+	glitchAmt = 1;
+	black.alpha = 1;
+	showCaption("[THUNK]");
+	for (j in 0...KO_CARD.length) {
+		var t = makeText(0, FlxG.height / 2 - 90 + j * 60, j == 0 ? 52 : 34, KO_CARD[j]);
+		centerText(t);
+		t.alpha = 0;
+		FlxTween.tween(t, {alpha: 1}, 0.8, {startDelay: 1.2 + j * 1.0});
+	}
+}
+
 function enterSection(i:Int) {
 	darkTarget = secDark[i] == 2 ? 0.78 : (secDark[i] == 1 ? 0.3 : 0);
 	if (secImpact[i]) {
@@ -302,6 +320,11 @@ function beatHit(curBeat:Int) {
 			t.alpha = 0;
 			FlxTween.tween(t, {alpha: 1}, 0.8, {startDelay: 2.0 + j * 1.0});
 		}
+	}
+	if (KO_BEAT >= 0) {
+		if (curBeat == KO_BEAT - 3) koReveal = true;
+		if (curBeat == KO_BEAT - 1) dad.playAnim("swing", true);
+		if (curBeat == KO_BEAT) knockout();
 	}
 	if (MODE == "tv" && curBeat == TV_OFF_BEAT) {
 		dad.color = 0xFF1A1A1A;
@@ -351,7 +374,7 @@ function update(elapsed:Float) {
 	if (section >= 0) {
 		if (MODE == "shadow") {
 			var base = secDark[section] == 2 ? 0.12 : (secInt[section] >= 3 ? 0.85 : (secInt[section] >= 1 ? 0.3 : 0.08));
-			dad.alpha = Math.min(1, base + dadFlash * 0.6);
+			dad.alpha = koReveal ? 1 : Math.min(1, base + dadFlash * 0.6);
 		}
 		if (MODE == "doppel") {
 			var j = secInt[section] >= 3 ? 7 : (secGlitch[section] ? 3 : 1);
@@ -373,6 +396,7 @@ def song_script(song, mode, clock, date, beats_per_bar=4):
     card = next((s["card"] for s in secs if s.get("card")), [])
     end = next((s for s in secs if s.get("endcard")), None)
     tvoff = next((s for s in secs if s.get("tv_off")), None)
+    ko = next((s for s in secs if s.get("ko")), None)
     captions = {"knock": "[knocking]", "creak": "[a door creaks]", "whisper": "[whispering]", "static": "[static]", "click": "[click]"}
     sfx_beats, sfx_text = [], []
     for s in secs:
@@ -413,6 +437,8 @@ def song_script(song, mode, clock, date, beats_per_bar=4):
         f"var END_CARD = {hx(end['endcard'] if end else [])};",
         f"var END_BEAT = {b(end['start']) if end else -1};",
         f"var TV_OFF_BEAT = {b(tvoff['start'] + 1) + 2 if tvoff else -1};",
+        f"var KO_BEAT = {b(ko['start'] + ko['ko']['bar']) if ko else -1};",
+        f"var KO_CARD = {hx(ko['ko']['card'] if ko else [])};",
     ])
     return SONG_SCRIPT.replace("__DATA__", data)
 

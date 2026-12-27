@@ -6,7 +6,8 @@ It reads the Codename Engine build in fnf-mods/Sleepless/ (run build.py
 first) and writes fnf-mods/Sleepless-Mobile/Sleepless/, zipped to
 fnf-mods/Sleepless-Mobile.zip:
 
-  _polymod_meta.json, _polymod_icon.png
+  _polymod_meta.json, _polymod_icon.png   (at the root of the zip, which the
+                                           game loads straight from mods/)
   data/songs/<id>/<id>-metadata.json, <id>-chart.json
   songs/<id>/Inst.ogg, Voices-bf.ogg, Voices-<opponent>.ogg
   data/characters/sl-tv.json, sl-shadow.json, sl-double.json
@@ -34,6 +35,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import music    # noqa: E402
 import scripts  # noqa: E402
+import shadowsprite  # noqa: E402
 import songs    # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -76,22 +78,25 @@ def copy(src_rel, dst_rel):
 
 
 # ---------------------------------------------------------------- characters
-# Codename's bf.xml animation offsets (the sheet faces left; as an opponent it
-# is mirrored to face right, so LEFT/RIGHT swap and x offsets flip)
-BF_ANIMS = [("idle", "BF idle dance", -5, 0), ("singUP", "BF NOTE UP0", -39, 27),
-            ("singLEFT", "BF NOTE LEFT0", 6, -7), ("singRIGHT", "BF NOTE RIGHT0", -48, -6),
-            ("singDOWN", "BF NOTE DOWN0", -17, -50)]
+# The sheets face left; as an opponent they are mirrored to face right, so
+# LEFT/RIGHT swap and x offsets flip. Shadow BF's sheet is also scaled.
 SWAP = {"singLEFT": "singRIGHT", "singRIGHT": "singLEFT"}
 
 
-def mirrored_bf(name, asset, color):
+def mirrored_bf(name, asset, icon_id, sx=1.0, sy=1.0, swing=False):
     anims = []
-    for anim, prefix, x, y in BF_ANIMS:
-        anims.append({"name": SWAP.get(anim, anim), "prefix": prefix, "offsets": [-x, y], "frameRate": 24,
-                      "looped": False})
+    for anim, prefix, x, y in shadowsprite.CNE_ANIMS:
+        anims.append({"name": SWAP.get(anim, anim), "prefix": prefix, "offsets": [-round(x * sx), round(y * sy)],
+                      "frameRate": 24, "looped": False})
+    if swing:
+        x, y = shadowsprite.POSE_OFFSET["BF idle dance"]
+        anims.append({"name": "swing", "prefix": "BF swing", "offsets": [-round(x * sx), round(y * sy)],
+                      "frameRate": 18, "looped": False})
     return {"version": "1.0.0", "name": name, "renderType": "sparrow", "assetPath": f"characters/{asset}",
             "flipX": True, "scale": 1.0, "singTime": 8.0, "startingAnimation": "idle",
-            "offsets": [0, 0], "cameraOffsets": [0, 0], "healthIcon": {"id": "bf", "flipX": False},
+            # the frames are padded below the feet for drips
+            "offsets": [0, round(shadowsprite.PAD_BOTTOM * sy)], "cameraOffsets": [0, 0],
+            "healthIcon": {"id": icon_id, "flipX": False},
             "animations": anims}
 
 
@@ -99,6 +104,8 @@ def build_characters():
     for f in ("tv.png", "tv.xml", "bf-shadow.png", "bf-shadow.xml", "bf-double.png", "bf-double.xml"):
         copy(f"images/characters/{f}", f"images/characters/{f}")
     copy("images/icons/tv.png", "images/icons/icon-sl-tv.png")
+    copy("images/icons/bf-shadow.png", "images/icons/icon-sl-shadow.png")
+    copy("images/icons/bf-double.png", "images/icons/icon-sl-double.png")
     write_json(p("data", "characters", "sl-tv.json"), {
         "version": "1.0.0", "name": "The TV", "renderType": "sparrow", "assetPath": "characters/tv",
         "flipX": False, "scale": 1.0, "singTime": 4.0, "startingAnimation": "idle",
@@ -107,8 +114,8 @@ def build_characters():
                        for n, pre in (("idle", "idle"), ("singLEFT", "left"), ("singDOWN", "down"),
                                       ("singUP", "up"), ("singRIGHT", "right"))],
     })
-    write_json(p("data", "characters", "sl-shadow.json"), mirrored_bf("Shadow BF", "bf-shadow", "#1E1A2E"))
-    write_json(p("data", "characters", "sl-double.json"), mirrored_bf("Distorted BF", "bf-double", "#8A9AA0"))
+    write_json(p("data", "characters", "sl-shadow.json"), mirrored_bf("Shadow BF", "bf-shadow", "sl-shadow", shadowsprite.SX, shadowsprite.SY, swing=True))
+    write_json(p("data", "characters", "sl-double.json"), mirrored_bf("Distorted BF", "bf-double", "sl-double"))
 
 
 # ---------------------------------------------------------------- stages
@@ -213,6 +220,7 @@ def build_level(titles):
     })
     for f in os.listdir(os.path.join(CNE, "shaders")):
         copy(f"shaders/{f}", f"shaders/{f}")
+    copy("sounds/sl-thunk.ogg", "sounds/sl-thunk.ogg")
     from PIL import Image
     logo = Image.open(os.path.join(CNE, "images", "menus", "titlescreen", "logo.png")).convert("RGBA")
     first = logo.crop((0, 0, logo.width // 2, logo.height // 7))
@@ -242,6 +250,7 @@ import flixel.util.FlxTimer;
 import funkin.Conductor;
 import funkin.Paths;
 import funkin.Preferences;
+import funkin.audio.FunkinSound;
 import funkin.play.PlayState;
 import funkin.play.song.Song;
 import openfl.filters.ShaderFilter;
@@ -271,6 +280,8 @@ __DATA__
   var section:Int = -1;
   var dadBaseX:Float = 0;
   var drain:Float = 0;
+  var koReveal:Bool = false;
+  var koTexts:Array<FlxText> = [];
 
   function new()
   {
@@ -310,6 +321,7 @@ __DATA__
       owner = ps;
       cardTexts = [];
       endTexts = [];
+      koTexts = [];
       vhs = new FlxRuntimeShader(Assets.getText(Paths.frag("sl-vhs")));
       glitch = new FlxRuntimeShader(Assets.getText(Paths.frag("sl-glitch")));
       vhs.setFloat("iTime", 0); vhs.setFloat("amount", 0.6);
@@ -359,6 +371,8 @@ __DATA__
 
     // (re)start state: also runs again when the song is retried
     for (t in endTexts) t.visible = false;
+    for (t in koTexts) t.visible = false;
+    koReveal = false;
     section = -1;
     glitchAmt = 0; chromaKick = 0; dadFlash = 0; darkTarget = 0;
     dark.alpha = 0;
@@ -447,6 +461,29 @@ __DATA__
     new FlxTimer().start(0.26, function(tmr) { bigText.visible = false; });
   }
 
+  // The knockout at the end of Can't Sleep: he steps into the light, swings, THUNK.
+  function knockout():Void
+  {
+    var ps = PlayState.instance;
+    FunkinSound.playOnce(Paths.sound("sl-thunk"), 1.0);
+    if (Preferences.flashingLights) ps.camGame.flash(0xFFFFFFFF, 0.3);
+    ps.camGame.shake(0.03, 0.45);
+    ps.camHUD.shake(0.02, 0.45);
+    glitchAmt = 1;
+    black.alpha = 1;
+    showCaption("[THUNK]");
+    if (koTexts.length == 0)
+      for (j in 0...KO_CARD.length)
+        koTexts.push(makeText(FlxG.height / 2 - 90 + j * 60, j == 0 ? 52 : 34, KO_CARD[j], true, 0));
+    for (j in 0...koTexts.length)
+    {
+      var t = koTexts[j];
+      t.visible = true;
+      t.alpha = 0;
+      FlxTween.tween(t, {alpha: 1}, 0.8, {startDelay: 1.2 + j * 1.0});
+    }
+  }
+
   function enterSection(i:Int):Void
   {
     darkTarget = secDark[i] == 2 ? 0.78 : (secDark[i] == 1 ? 0.3 : 0);
@@ -503,6 +540,12 @@ __DATA__
         t.alpha = 0;
         FlxTween.tween(t, {alpha: 1}, 0.8, {startDelay: 2.0 + j * 1.0});
       }
+    }
+    if (KO_BEAT >= 0)
+    {
+      if (curBeat == KO_BEAT - 3) koReveal = true;
+      if (curBeat == KO_BEAT - 1 && dad() != null && dad().hasAnimation("swing")) dad().playAnimation("swing", true, true);
+      if (curBeat == KO_BEAT) knockout();
     }
     if (MODE == "tv" && curBeat == TV_OFF_BEAT)
     {
@@ -564,7 +607,7 @@ __DATA__
       if (MODE == "shadow")
       {
         var base = secDark[section] == 2 ? 0.12 : (secInt[section] >= 3 ? 0.85 : (secInt[section] >= 1 ? 0.3 : 0.08));
-        dad().alpha = Math.min(1, base + dadFlash * 0.6);
+        dad().alpha = koReveal ? 1 : Math.min(1, base + dadFlash * 0.6);
       }
       if (MODE == "doppel")
       {
@@ -693,7 +736,7 @@ def song_hxc(s, info):
             inner = value[1:-1].strip()
             if not inner:
                 # empty arrays: type them from the name
-                typ = "Array<String>" if name.endswith("TEXT") or name in ("CARD", "END_CARD") else "Array<Int>"
+                typ = "Array<String>" if name.endswith("TEXT") or name in ("CARD", "END_CARD", "KO_CARD") else "Array<Int>"
             elif inner.startswith('"'):
                 typ = "Array<String>"
             elif inner.split(",")[0].strip() in ("true", "false"):
@@ -709,17 +752,19 @@ def song_hxc(s, info):
 
 README = """SLEEPLESS for the official Friday Night Funkin' (FNF Mobile on Android / iOS, or the PC game)
 
-INSTALL
-  1. Unzip this. You get a folder called "Sleepless".
-  2. Put the whole "Sleepless" folder inside the game's "mods" folder:
-       Android: Android/data/me.funkin.fnf/files/mods/   (some versions use
-                Android/obb/me.funkin.fnf/mods/ instead; open the game once first
-                so the folder exists). Use a file manager that can open Android/data.
+INSTALL (no unzipping needed)
+  1. Open the game once, then close it, so its "mods" folder exists.
+  2. Put Sleepless-Mobile.zip itself, still zipped, into the game's "mods" folder:
+       Android: Android/data/me.funkin.fnf/files/mods/
+                Tip: the game's Options menu has OPEN DATA FOLDER, which opens the
+                folder that has "mods" in it.
        iPhone/iPad: Files app > On My iPhone > Friday Night Funkin' > mods
        PC: the "mods" folder next to the game.
-     It should end up as mods/Sleepless/_polymod_meta.json.
-  3. Restart the game, turn the mod on in the mods menu if it's off, and play the
-     SLEEPLESS week in Story Mode, or the songs in Freeplay.
+  3. Start the game. The SLEEPLESS week is in Story Mode, and its songs are in Freeplay.
+
+  If you'd rather unzip it: unzip it into its own folder inside "mods", so you get
+  mods/Sleepless-Mobile/_polymod_meta.json. The file must not end up a folder deeper
+  (mods/Sleepless-Mobile/Sleepless-Mobile/...). Delete any older Sleepless copy first.
 
 NEEDS a game version that loads API 0.8.x mods (keep the app updated).
 
@@ -727,7 +772,6 @@ WHAT'S DIFFERENT FROM THE PC (CODENAME ENGINE) VERSION
   - Same songs, charts, characters, rooms, VHS shaders, story cards, captions and scares.
   - The menus stay the game's own: the official game doesn't let a mod restyle them
     safely, so only the week and the songs are added.
-  - There's no girlfriend on the speakers in this week, same as the PC version.
 """
 
 
@@ -747,7 +791,7 @@ def main():
         "__TVOFF__", str(tvoff["start"] * 4 + 4 + 2 if tvoff else -1))
     build_stages()
     build_level([r[0] for r in results])
-    write(os.path.join(OUT, "README.txt"), README)
+    write(os.path.join(MOD, "README.txt"), README)
     out = os.path.join(ROOT, "Sleepless-Mobile.zip")
     if os.path.exists(out):
         os.remove(out)
@@ -755,7 +799,8 @@ def main():
         for base, _, files in os.walk(OUT):
             for fn in sorted(files):
                 full = os.path.join(base, fn)
-                z.write(full, os.path.relpath(full, OUT))
+                # the mod's files at the zip's root: the game loads the zip as-is
+                z.write(full, os.path.relpath(full, MOD))
     for title, counts in results:
         print(f"  {title:14s} player notes {counts}")
     print(f"zip: {out} ({os.path.getsize(out) / 1e6:.1f} MB)")

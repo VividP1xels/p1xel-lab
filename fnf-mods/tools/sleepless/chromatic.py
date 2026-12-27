@@ -183,7 +183,8 @@ MBROLA voices may be used and shared for free but not sold: don't put these samp
 anything that's sold. The MBROLA licence is in LICENSE-MBROLA.txt.
 """
 ABOUT = {
-    "shadow": "A deep, dark, breathy voice with a faint whisper under it. Steady pitch, gentle vibrato.",
+    "shadow": "Boyfriend's voice, but deeper: the same quick \"b\" on each note, a bigger, darker throat,\n"
+              "a little rougher and breathier. Sung lower than BF.",
     "bf": "A bright Boyfriend-style voice. Every note starts with a quick \"b\" (bah, bee, boh...).\n"
           "It's an original voice made for this mod, not samples from the game.",
 }

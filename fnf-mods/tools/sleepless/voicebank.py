@@ -9,8 +9,8 @@
    20 kHz, and warped to give each character their own throat:
      bf      US2 voice, smaller/brighter throat, "b" onset (bah, bee...),
              pressed and punchy.
-     shadow  the same US2 voice with a much larger, darker throat, steady pitch,
-             breathy, with a faint whispered double.
+     shadow  Boyfriend's voice, but deeper: the same "b" onset and punch with a
+             bigger throat, sung lower, a little rougher and breathier.
 
 Output is 48 kHz float; callers decide the bit depth.
 
@@ -39,9 +39,11 @@ PROFILES = {
     "bf": dict(voice="us2", src_f0=125, warp=1.16, onset="b", vib=(5.7, 0.16, 0.22), scoop=-0.35,
                jitter=0.0025, air=0.28, whisper=0.0, double=0.0, presence=3.0, drive=1.3, tilt=0.0,
                ext=(-6.0, 14.0)),
-    "shadow": dict(voice="us2", src_f0=110, warp=0.86, onset=None, vib=(5.0, 0.12, 0.35), scoop=-0.2,
-                   jitter=0.0015, air=0.45, whisper=0.12, double=0.0, presence=0.0, drive=1.05, tilt=-0.6,
-                   ext=(-4.0, 12.0)),
+    # Boyfriend's voice, but deeper: the same "b" and punch, a bigger throat
+    # (lower vowels), sung lower, a little rougher and breathier
+    "shadow": dict(voice="us2", src_f0=115, warp=0.98, onset="b", vib=(5.3, 0.14, 0.26), scoop=-0.3,
+                   jitter=0.003, air=0.35, whisper=0.05, double=0.0, presence=2.0, drive=1.45, tilt=-0.3,
+                   ext=(-5.0, 13.0)),
 }
 _rng = np.random.default_rng(7)
 

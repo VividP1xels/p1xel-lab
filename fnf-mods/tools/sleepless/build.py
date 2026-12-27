@@ -21,6 +21,7 @@ import menus      # noqa: E402
 import music      # noqa: E402
 import rooms      # noqa: E402
 import scripts    # noqa: E402
+import shadowsprite  # noqa: E402
 import songs      # noqa: E402
 import tv         # noqa: E402
 
@@ -47,15 +48,21 @@ def pack(frames, image_name, max_w=4096, pad=2):
     trimmed = []
     for name, im in frames:
         bbox = im.getbbox() or (0, 0, 1, 1)
-        trimmed.append((name, im.crop(bbox), bbox, im.size))
+        trimmed.append((name, im.crop(bbox), bbox, im.size, id(im)))
+    # frames that are the very same image share one spot on the sheet
     x = y = row_h = 0
-    places = []
-    for name, im, bbox, size in trimmed:
+    places, seen = [], {}
+    for name, im, bbox, size, key in trimmed:
+        if key in seen:
+            places.append(seen[key])
+            continue
         if x + im.width > max_w:
             x, y, row_h = 0, y + row_h + pad, 0
         places.append((x, y))
+        seen[key] = (x, y)
         x += im.width + pad
         row_h = max(row_h, im.height)
+    trimmed = [t[:4] for t in trimmed]
     sheet = Image.new("RGBA", (max_w, y + row_h), (0, 0, 0, 0))
     xml = ['<?xml version="1.0" encoding="utf-8"?>', f'<TextureAtlas imagePath="{image_name}.png">']
     for (name, im, bbox, size), (px, py) in zip(trimmed, places):
@@ -91,19 +98,29 @@ def build_characters():
 	<anim name="singRIGHT" anim="right" x="0" y="0" fps="24" loop="false"/>
 </character>
 """)
-    # Shadow and double have their own sheets (menus.build_characters re-grades
-    # the engine's Boyfriend sheet); the song scripts add the moving shaders.
-    bf_anims = """	<anim name="idle" anim="BF idle dance" x="-5" y="0" fps="24" loop="false"/>
-	<anim name="singUP" anim="BF NOTE UP0" x="-39" y="27" fps="24" loop="false"/>
-	<anim name="singLEFT" anim="BF NOTE LEFT0" x="6" y="-7" fps="24" loop="false"/>
-	<anim name="singRIGHT" anim="BF NOTE RIGHT0" x="-48" y="-6" fps="24" loop="false"/>
-	<anim name="singDOWN" anim="BF NOTE DOWN0" x="-17" y="-50" fps="24" loop="false"/>
-	<anim name="scared" anim="BF idle shaking" x="-6" y="1" fps="24" loop="true"/>
-"""
-    for name, color in (("bf-shadow", "#1E1A2E"), ("bf-double", "#8A9AA0")):
+    # Shadow and double have their own sheets, drawn from Boyfriend's poses by
+    # shadowsprite.py (padded for smoke); the song scripts add the moving shaders.
+    print("drawing Shadow BF and Distorted BF...")
+    menus.engine()
+    shadowsprite.build(os.path.join(MOD, "images"), pack)
+    # Boyfriend's own frame is 411x412 at (0, 350) from the stage point. The new
+    # sheets are padded (and Shadow BF is also scaled), so place them so the feet
+    # and the middle stay where Boyfriend's would be.
+    P, PT = shadowsprite.PAD, shadowsprite.PAD_TOP
+    for name, color, sx, sy, swing in (("bf-shadow", "#1E1A2E", shadowsprite.SX, shadowsprite.SY, True),
+                                       ("bf-double", "#8A9AA0", 1.0, 1.0, False)):
+        x = round(411 / 2 - (411 + 2 * P) * sx / 2)
+        y = round(350 + 412 - (PT + 412) * sy)
+        anims = []
+        for anim, prefix, ox, oy in shadowsprite.CNE_ANIMS:
+            anims.append(f'\t<anim name="{anim}" anim="{prefix}" x="{round(ox * sx)}" y="{round(oy * sy)}" fps="24" loop="false"/>')
+        if swing:
+            ox, oy = shadowsprite.POSE_OFFSET["BF idle dance"]
+            anims.append(f'\t<anim name="swing" anim="BF swing" x="{round(ox * sx)}" y="{round(oy * sy)}" fps="18" loop="false"/>')
         write(p("data", "characters", f"{name}.xml"), f"""<!DOCTYPE codename-engine-character>
-<character y="350" sprite="{name}" flipX="true" isPlayer="true" icon="bf" color="{color}">
-{bf_anims}</character>
+<character x="{x}" y="{y}" sprite="{name}" flipX="true" isPlayer="true" icon="{name}" color="{color}">
+""" + "\n".join(anims) + """
+</character>
 """)
 
 
@@ -138,9 +155,9 @@ def build_stages():
 SONG_INFO = {
     "late-feature": dict(stage="living-room", opp="tv", mode="tv", icon="tv", color="#5A8296",
                          clock=23 * 3600 + 2 * 60, speeds=(1.7, 2.1, 2.5)),
-    "cant-sleep": dict(stage="bedroom", opp="bf-shadow", mode="shadow", icon="bf", color="#1E1A2E",
+    "cant-sleep": dict(stage="bedroom", opp="bf-shadow", mode="shadow", icon="bf-shadow", color="#1E1A2E",
                        clock=1 * 3600 + 13 * 60, speeds=(1.8, 2.3, 2.7)),
-    "reflection": dict(stage="hallway", opp="bf-double", mode="doppel", icon="bf", color="#6E2026",
+    "reflection": dict(stage="hallway", opp="bf-double", mode="doppel", icon="bf-double", color="#6E2026",
                        clock=3 * 3600 + 33 * 60, speeds=(2.0, 2.6, 3.1)),
 }
 
@@ -170,6 +187,7 @@ def build_song(make):
 def build_menus(titles):
     for name, code in scripts.SHADERS.items():
         write(p("shaders", f"{name}.frag"), code)
+    music.save_ogg(music.thunk(), p("sounds", "sl-thunk.ogg"), 0.95)
     write(p("data", "weeks", "weeks", "sleepless.xml"), """<!DOCTYPE codename-engine-week>
 <week name="SLEEPLESS" chars=",bf," sprite="sleepless" bgColor="#16121F">
 	<song>late-feature</song>
