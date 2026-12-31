@@ -44,10 +44,10 @@ def grow(f, k):
     return b.clip(0, 255)
 
 
-def toe(f, front):
+def toe(f, front, low_part=.86):
     """Tip of the front shoe and the floor under it."""
     al = f[..., 3] > 128
-    low = np.where(al[int(len(f) * .86):].any(0))[0]
+    low = np.where(al[int(len(f) * low_part):].any(0))[0]
     x = low[-1] if front > 0 else low[0]
     n = round(len(f) * .10)
     cols = al[:, max(0, x - n):x + 1] if front > 0 else al[:, x:x + n]
@@ -67,7 +67,7 @@ def window(f, x, y, l, t, w, h):
 
 def pin(fs, front):
     """Finds the same spot on the front shoe in every frame, so that foot never slides."""
-    pts = [toe(f, front) for f in fs]
+    pts = [toe(f, front, .86 if front > 0 else .80) for f in fs]        # Marvin lifts his front foot
     rx, ry = pts[-1]
     l = -70 if front > 0 else -12
     ref = window(fs[-1], rx, ry, l, -45, 82, 55)
