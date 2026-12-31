@@ -1,546 +1,379 @@
-"""Shadow BF: an original character, drawn from scratch with render.py.
+"""Shadow BF: drawn as vector artwork (curved paths, rendered by Chromium) and
+animated as a cut-out puppet, the way Flash-made FNF characters are.
 
-Boyfriend's darker double, but his own design: taller and lankier, a jagged
-mop of dark hair under a torn backwards cap, a dirty grey shirt with a cracked
-logo and a ripped hem, ripped shorts, beat-up sneakers, glowing slit eyes and a
-jagged grin, and a wooden bat. Drawn as a puppet (hips, torso, head, two arms,
-two legs, the bat) so every pose comes from the same rig.
+Boyfriend's darker double, his own design: hunched and long-limbed, a big mop
+of hair falling over hollow eyes that leak ink, a torn cap worn backwards, a
+ripped shirt with a cracked circle, shredded baggy jeans, untied shoes, a bat.
 
-He faces left on the sheet (like a Boyfriend sheet); in the game he's mirrored
-to face the player. Frames use Boyfriend-style names ("BF idle dance0000",
-"BF NOTE LEFT0000", ..., "BF swing0000") so the character files stay simple.
+Art is authored facing right (how he stands in the game). Frames are flipped
+when packed, because Boyfriend-style sheets face left and the game mirrors them.
 """
+import io
 import math
+import os
+from multiprocessing import Pool
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 
-import render as R
-from render import Canvas
+W, H = 1160, 940
+FEET_X, FEET_Y = 540, 880            # facing right
+CX = W - FEET_X                      # on the (left-facing) sheet
+FEET_MIRRORED_X = FEET_X             # once the game mirrors it back
 
-W, H = 560, 700
-FEET_Y = 650                 # where the soles touch the floor
-CX = 290                     # horizontal middle of the stance
-
-# Hit Single-style look: an almost monochrome purple / indigo palette, thick
-# dark-purple ink, hard cel shading in deeper purple, eyes sunk in black shadow
-SKIN = (204, 198, 236)
-HAIR = (126, 128, 214)
-CAP = (88, 46, 78)
-CAP_FRONT = (122, 84, 116)
-SHIRT = (222, 220, 236)
-SHORTS = (100, 98, 176)
-SHOE = (214, 210, 240)
-SOLE = (168, 162, 210)
-WOOD = (142, 104, 118)
-VOID = (14, 8, 24)
-GLOW = (250, 248, 255)        # the pinpoint pupils and the teeth
-INK = (38, 22, 62)
-LOGO = (132, 92, 176)
-SLEEVE = (74, 54, 122)        # long dark sleeves under the T-shirt
-PANTS = (98, 96, 178)         # baggy ripped jeans
-SHADE = (0.55, 0.5, 0.8)      # cel shadow: multiply toward deep purple
-
-
-class SketchCanvas(Canvas):
-    """Thick dark-purple ink and hard purple cel shading. Shapes get the
-    slightest wobble from frame to frame, so it feels hand-drawn."""
-
-    def __init__(self, w, h, seed):
-        super().__init__(w, h)
-        rng = np.random.default_rng(seed)
-        self.ph = rng.uniform(0, 2 * math.pi, 8)
-
-    def wob(self, x, y):
-        a = 0.7
-        dx = a * (math.sin(x * 0.07 + self.ph[0]) * math.cos(y * 0.05 + self.ph[1]) + 0.5 * math.sin(y * 0.19 + self.ph[2]))
-        dy = a * (math.cos(x * 0.06 + self.ph[1]) * math.sin(y * 0.07 + self.ph[3]) + 0.5 * math.cos(x * 0.17 + self.ph[0]))
-        return (x + dx, y + dy)
-
-    def mask(self, polys=(), circles=(), lines=()):
-        polys = [[self.wob(x, y) for x, y in poly] for poly in polys]
-        polys += [[self.wob(x, y) for x, y in R.ellipse_pts(cx, cy, r, r, n=28)] for cx, cy, r in circles]
-        lines = [([self.wob(x, y) for x, y in pts], w) for pts, w in lines]
-        return super().mask(polys=polys, lines=lines)
-
-    def part(self, m, color, details=None, shade=12, light=0, outline=5.0, clip=None, **kw):
-        old = R.OUTLINE
-        R.OUTLINE = INK
-        try:
-            super().part(m, color, details=details, shade=max(shade, 10) * 1.7, light=0, outline=outline * 1.15,
-                         shadow_mul=SHADE, light_add=(0, 0, 0), clip=clip)
-        finally:
-            R.OUTLINE = old
-
-
-def polar(p, ang, length):
-    a = math.radians(ang)
-    return (p[0] + math.cos(a) * length, p[1] + math.sin(a) * length)
-
-
-def lerp(a, b, t):
-    return a + (b - a) * t
-
-
-# ---------------------------------------------------------------- poses
-# angles in degrees on screen (0 = right, 90 = down); he faces left
-BASE = dict(
-    bob=0.0,          # body drop (px)
-    lean=0.0,         # torso tilt (deg, + leans back/right)
-    head=0.0,         # head tilt
-    head_dx=0.0, head_dy=0.0,
-    crouch=0.0,       # knee bend 0..1
-    stretch=1.0,      # body height scale
-    arm_f=(115, 75),  # front arm: shoulder angle, elbow angle (absolute)
-    arm_b=(80, 95),   # back arm
-    bat=-58.0,        # bat direction
-    mouth=0.0,        # 0 closed grin .. 1 wide open
-    squint=0.0,
-    smear=None,       # previous bat angle, for a motion smear
+INK = "#1b1030"
+C = dict(  # colour: (lit, shadow)
+    skin=("#cfc9ec", "#8379b8"), hair=("#7f8be0", "#4a4aa6"), cap=("#6d3558", "#40203f"),
+    shirt=("#e6e3f4", "#9a91c6"), sleeve=("#54336a", "#331f4c"), jeans=("#6263ae", "#3b3780"),
+    shoe=("#dcd8f0", "#8f87c0"), wood=("#a67a78", "#66475f"), void=("#0b0616", "#0b0616"),
 )
 
 
-def pose(**kw):
+def d2(a):
+    """Unit vector for an angle: 0 = straight down, + = forward (right)."""
+    r = math.radians(a)
+    return math.sin(r), math.cos(r)
+
+
+class Svg:
+    def __init__(self):
+        self.out, self.n = [], 0
+
+    def part(self, path, col, x=0, y=0, a=0, sx=1, sy=1, inner="", lw=7, off=(11, -9)):
+        """One piece of artwork: ink outline, shadow tone, lit tone pushed toward
+        the light (upper right), then inner detail, all clipped to the shape."""
+        self.n += 1
+        i = self.n
+        lit, sh = C[col]
+        r = math.radians(-a)                       # light stays put when the part turns
+        ox = (off[0] * math.cos(-r) - off[1] * math.sin(-r)) * (1 if sx > 0 else -1)
+        oy = off[0] * math.sin(-r) + off[1] * math.cos(-r)
+        self.out.append(
+            f'<g transform="translate({x:.1f},{y:.1f}) rotate({-a:.2f}) scale({sx:.3f},{sy:.3f})">'
+            f'<clipPath id="c{i}"><path d="{path}"/></clipPath>'
+            f'<path d="{path}" fill="{INK}" stroke="{INK}" stroke-width="{lw * 2}" stroke-linejoin="round"/>'
+            f'<g clip-path="url(#c{i})"><path d="{path}" fill="{sh}"/>'
+            f'<path d="{path}" fill="{lit}" transform="translate({ox:.1f},{oy:.1f})"/>{inner}</g></g>')
+
+    def raw(self, s):
+        self.out.append(s)
+
+
+def brush(p0, p1, p2, w, col=INK):
+    """A tapered brush stroke: a sliver between two curves."""
+    nx, ny = -(p2[1] - p0[1]), p2[0] - p0[0]
+    n = math.hypot(nx, ny) or 1
+    nx, ny = nx / n * w, ny / n * w
+    return (f'<path d="M{p0[0]},{p0[1]} Q{p1[0] - nx:.1f},{p1[1] - ny:.1f} {p2[0]},{p2[1]} '
+            f'Q{p1[0] + nx:.1f},{p1[1] + ny:.1f} {p0[0]},{p0[1]}Z" fill="{col}"/>')
+
+
+def tone(path, col, o=1):
+    return f'<path d="{path}" fill="{col}" opacity="{o}"/>'
+
+
+# ---------------------------------------------------------------- artwork (local coordinates, facing right)
+FACE = ("M-64,-74 C-70,-44 -56,-18 -26,-4 C6,{c0} 44,{c1} 74,{c2} C98,{c3} 112,-34 108,-56 "
+        "C126,-58 134,-74 118,-86 C108,-94 108,-108 104,-130 L-52,-138Z")
+EAR = "M-56,-80 C-74,-108 -104,-126 -124,-126 C-116,-92 -96,-58 -54,-52Z"
+CAP = ("M-88,-112 C-108,-172 -66,-232 8,-234 C58,-236 98,-212 108,-168 C92,-166 84,-160 76,-152 "
+       "C30,-158 -34,-142 -88,-112Z")
+BRIM = "M-66,-152 C-104,-160 -152,-146 -186,-108 C-172,-108 -166,-104 -160,-96 C-146,-102 -138,-100 -130,-92 C-112,-104 -90,-110 -70,-112Z"
+NAPE = "M-44,-128 C-72,-112 -92,-88 -116,-50 C-100,-56 -90,-58 -82,-56 C-90,-38 -96,-24 -104,-8 C-80,-18 -62,-34 -50,-52 C-50,-40 -52,-30 -56,-18 C-38,-34 -30,-60 -28,-90Z"
+MOP = ("M-46,-140 C-20,-182 44,-200 98,-190 C150,-182 196,-150 222,-92 C204,-108 188,-114 172,-112 "
+       "C186,-88 188,-64 178,-34 C168,-64 152,-84 134,-92 C138,-72 134,-54 122,-34 C118,-62 108,-82 92,-92 "
+       "C90,-74 82,-60 66,-46 C68,-72 60,-90 42,-100 C36,-82 24,-70 4,-62 C10,-84 4,-100 -10,-108 "
+       "C-22,-90 -40,-80 -68,-74 C-58,-96 -58,-120 -46,-140Z")
+STRAY = "M20,-222 C24,-250 44,-268 74,-272 C60,-258 56,-246 58,-234 C74,-248 92,-252 112,-246 C92,-238 80,-226 74,-208Z"
+SHIRT = ("M-52,-128 C-34,-142 -14,-146 0,-140 C14,-134 30,-138 42,-130 C62,-104 68,-54 62,-14 "
+         "C64,4 70,16 80,30 L58,22 L54,48 L34,20 L20,44 L8,18 L-10,52 L-20,20 L-42,40 L-46,16 L-74,30 "
+         "C-62,8 -64,-20 -66,-52 C-68,-84 -64,-108 -52,-128Z")
+UPPER = "M-17,-10 C-4,-20 12,-18 18,-6 C24,20 20,48 16,76 L-15,76 C-22,50 -24,18 -17,-10Z"
+SLEEVE = ("M-30,-8 C-26,-32 18,-36 28,-12 C34,4 36,22 42,40 L24,30 L20,52 L6,30 L-6,48 L-14,28 L-36,40 C-32,22 -34,8 -30,-8Z")
+FORE = "M-15,-8 C-4,-18 10,-16 16,-6 C24,16 28,38 26,66 L14,56 L4,70 L-8,56 L-22,64 C-24,40 -22,14 -15,-8Z"
+FIST = ("M-18,-8 C-30,2 -34,20 -26,34 C-20,46 -4,50 10,48 C24,48 34,38 34,26 C38,14 32,0 20,-6 C8,-12 -8,-14 -18,-8Z")
+CLAW = ("M-16,-8 C-26,6 -26,22 -20,32 C-26,48 -24,62 -16,74 C-12,60 -10,48 -6,40 C-6,56 -2,72 8,82 C10,66 8,50 8,40 "
+        "C14,52 22,62 34,66 C32,50 26,38 22,28 C34,30 42,26 48,16 C36,16 26,8 18,-6 C8,-14 -8,-14 -16,-8Z")
+SHOE = ("M-40,-34 C-46,-6 -50,16 -46,32 C-10,40 60,40 104,34 C116,14 106,-10 78,-16 C56,-20 40,-28 26,-42 C6,-34 -20,-32 -40,-34Z")
+BAT = ("M-7,-26 C-14,-30 -14,-40 0,-40 C14,-40 14,-30 7,-26 C9,40 10,90 17,140 C24,190 26,240 18,276 "
+       "C12,292 -12,292 -18,276 C-26,240 -24,190 -17,140 C-10,90 -9,40 -7,-26Z")
+
+
+def head(s, x, y, a, mouth, blink=0.0, lag=0.0):
+    """Head group. mouth 0 = grin, 1 = screaming."""
+    m = mouth
+    face = FACE.format(c0=8 + 44 * m, c1=12 + 62 * m, c2=-4 + 56 * m, c3=-16 + 36 * m)
+    s.raw(f'<g transform="translate({x:.1f},{y:.1f}) rotate({-a:.2f})">')
+    s.part(NAPE, "hair", a=lag * 0.6, inner=brush((-34, -110), (-62, -80), (-88, -40), 5))
+    s.part(BRIM, "cap", a=0, inner=brush((-74, -130), (-120, -134), (-164, -108), 3) + tone("M-120,-150 L-104,-128 L-128,-124Z", INK))
+    s.part(EAR, "skin", inner=tone("M-66,-78 C-82,-98 -100,-108 -110,-110 C-102,-88 -88,-70 -66,-66Z", "#5e5298"))
+    # face: hollow eyes leaking ink, stretched grin
+    ink = "#0b0616"
+    f = tone("M-70,-140 L110,-140 L112,-100 C70,-84 0,-80 -64,-92Z", "#5e5298", 0.9)          # shadow of the hair
+    f += tone("M-6,-100 C8,-116 46,-114 54,-94 C60,-72 50,-48 30,-46 C8,-44 -12,-72 -6,-100Z", ink)
+    f += tone("M68,-100 C80,-112 104,-108 108,-94 C110,-74 102,-52 88,-52 C72,-52 62,-78 68,-100Z", ink)
+    f += tone("M10,-54 C12,-36 8,-24 12,-8 C16,-22 18,-36 20,-52Z M34,-52 C36,-30 32,-14 36,6 C42,-14 42,-34 42,-54Z "
+              "M84,-58 C86,-40 82,-30 86,-16 C92,-30 92,-44 94,-58Z", ink)
+    if blink < 0.5:
+        f += '<circle cx="34" cy="-76" r="6.5" fill="#fff"/><circle cx="92" cy="-78" r="5" fill="#fff"/>'
+        f += '<circle cx="34" cy="-76" r="13" fill="none" stroke="#8b7fe0" stroke-width="2" opacity=".7"/>'
+    f += brush((-44, -56), (-38, -40), (-24, -34), 3) + brush((112, -60), (106, -52), (110, -44), 3)
+    jaw = 58 * m
+    lipL, lipR = (-22, -44 - 4 * m), (106, -46)
+    top = f"M{lipL[0]},{lipL[1]} C10,{-22 - 8 * m:.0f} 70,{-20 - 8 * m:.0f} {lipR[0]},{lipR[1]}"
+    mouthp = f"{top} C108,{-18 + jaw * .7:.0f} 88,{2 + jaw:.0f} 48,{4 + jaw:.0f} C8,{4 + jaw:.0f} -18,{-14 + jaw * .7:.0f} {lipL[0]},{lipL[1]}Z"
+    s.n += 1
+    mid = s.n
+    f += f'<clipPath id="m{mid}"><path d="{mouthp}"/></clipPath><g clip-path="url(#m{mid})"><path d="{mouthp}" fill="{ink}"/>'
+
+    def bez(t, dy):
+        q = 1 - t
+        px = q ** 3 * lipL[0] + 3 * q * q * t * 10 + 3 * q * t * t * 70 + t ** 3 * lipR[0]
+        py = q ** 3 * lipL[1] + 3 * q * q * t * (-22 - 8 * m) + 3 * q * t * t * (-20 - 8 * m) + t ** 3 * lipR[1]
+        return px, py + dy
+
+    def low(t):
+        px, _ = bez(t, 0)
+        return px, (4 + jaw) - (46 + jaw * .6) * abs(2 * t - 1) ** 2.6
+    nt = 9
+    for k in range(nt):
+        t0, t1 = k / nt, (k + 1) / nt
+        a0, a1, tm = bez(t0, -8), bez(t1, -8), (t0 + t1) / 2
+        ln = (17 + 6 * math.sin(math.pi * tm)) * (1 + .35 * m) + (6 if k in (2, 6) else 0)
+        e0, e1 = bez(t0 + .012, ln), bez(t1 - .012, ln - (3 if k % 2 else 0))
+        f += (f'<path d="M{a0[0]:.1f},{a0[1]:.1f} L{a1[0]:.1f},{a1[1]:.1f} L{e1[0]:.1f},{e1[1]:.1f} '
+              f'Q{(e0[0] + e1[0]) / 2:.1f},{max(e0[1], e1[1]) + 5:.1f} {e0[0]:.1f},{e0[1]:.1f}Z" fill="#f4f1ff" stroke="{ink}" stroke-width="2.6"/>')
+        b0, b1 = low(t0), low(t1)
+        lh = 15 * (1 + .2 * m)
+        f += (f'<path d="M{b0[0] + 1:.1f},{b0[1] + 6:.1f} L{b1[0] - 1:.1f},{b1[1] + 6:.1f} L{b1[0] - 2:.1f},{b1[1] - lh:.1f} '
+              f'Q{(b0[0] + b1[0]) / 2:.1f},{min(b0[1], b1[1]) - lh - 4:.1f} {b0[0] + 2:.1f},{b0[1] - lh:.1f}Z" fill="#cfc8ee" stroke="{ink}" stroke-width="2.6"/>')
+    if m > .4:
+        f += tone(f"M20,{jaw + 6:.0f} C24,{jaw - 26:.0f} 70,{jaw - 26:.0f} 78,{jaw + 6:.0f}Z", "#6d3558")
+    f += "</g>" + f'<path d="{mouthp}" fill="none" stroke="{INK}" stroke-width="6" stroke-linejoin="round"/>'
+    f += brush((-30, -56), (-28, -46), (-14, -38), 4)
+    s.part(face, "skin", inner=f)
+    s.part(STRAY, "hair", a=lag)
+    s.part(CAP, "cap", inner=(
+        tone("M20,-240 C60,-236 104,-212 112,-160 L70,-148 C74,-184 58,-214 20,-240Z", "#a7a0c8")
+        + brush((18, -238), (66, -210), (72, -148), 4) + brush((-60, -200), (-84, -166), (-80, -120), 3)
+        + tone("M-46,-206 L-22,-196 L-30,-184 L-14,-168 L-40,-172 L-54,-158 L-52,-182 L-68,-190Z", ink)
+        + brush((-30, -150), (0, -172), (44, -168), 3)))
+    s.part(MOP, "hair", a=lag * .5, off=(6, -13), inner=(
+        brush((10, -178), (90, -178), (170, -112), 4) + brush((0, -166), (70, -160), (132, -92), 4)
+        + brush((-10, -160), (34, -146), (64, -56), 3) + brush((-26, -150), (0, -134), (8, -70), 3)
+        + brush((96, -178), (160, -160), (202, -112), 3, "#aab4f4") + brush((40, -180), (90, -168), (124, -120), 3, "#aab4f4")))
+    s.raw("</g>")
+
+
+def leg(s, hip, foot, bend, near):
+    """Baggy jeans from hip to shoe (knee by two-bone IK), shredded at knee and hem."""
+    ax, ay = foot[0] - 6, foot[1] - 58
+    l1, l2 = 92, 92
+    dx, dy = ax - hip[0], ay - hip[1]
+    d = min(math.hypot(dx, dy), l1 + l2 - 1)
+    base = math.atan2(dx, dy)
+    k = math.acos(max(-1, min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))) * bend
+    kx, ky = hip[0] + math.sin(base + k) * l1, hip[1] + math.cos(base + k) * l1
+    s.part(SHOE, "shoe", foot[0], foot[1] - 36, 0, inner=(
+        tone("M-60,18 C0,28 60,26 120,16 L120,50 L-60,50Z", "#6a5fa6") + brush((-50, 18), (30, 30), (112, 16), 3)
+        + tone("M70,-30 C60,-10 66,8 74,18 L120,18 L120,-30Z", "#f4f1ff") + brush((74, -18), (62, 0), (74, 20), 3)
+        + "".join(f'<path d="M{8 + q * 13},{-34 + q * 6} l22,-7" stroke="{INK}" stroke-width="5"/>' for q in range(4))))
+    s.raw(f'<path d="M{foot[0] + 26},{foot[1] - 60} q34,-2 40,28 q4,18 24,24" fill="none" stroke="{INK}" stroke-width="10" stroke-linecap="round"/>'
+          f'<path d="M{foot[0] + 26},{foot[1] - 60} q34,-2 40,28 q4,18 24,24" fill="none" stroke="#dcd8f0" stroke-width="4" stroke-linecap="round"/>')
+    t1, t2 = math.atan2(kx - hip[0], ky - hip[1]), math.atan2(ax - kx, ay - ky)
+    n1, n2 = (math.cos(t1), -math.sin(t1)), (math.cos(t2), -math.sin(t2))
+    nk = ((n1[0] + n2[0]) / 2, (n1[1] + n2[1]) / 2)
+    P = lambda p, n, w, v=0, t=0: (p[0] + n[0] * w + math.sin(t) * v, p[1] + n[1] * w + math.cos(t) * v)
+    f = lambda q: f"{q[0]:.1f},{q[1]:.1f}"
+    a, h = (kx, ky), (ax, ay)
+    path = f"M{f(P(hip, n1, 40, -16, t1))} C{f(P(hip, n1, 50, 40, t1))} {f(P(a, nk, 40, -30, t1))} {f(P(a, nk, 38))} "
+    path += f"C{f(P(a, nk, 34, 30, t2))} {f(P(h, n2, 40, -40, t2))} {f(P(h, n2, 54, 14, t2))} "
+    for i, (w, v) in enumerate(((40, 2), (30, 26), (16, 4), (2, 22), (-10, 2), (-26, 28), (-34, 6), (-52, 18))):
+        path += f"L{f(P(h, n2, w, v, t2))} "
+    path += f"C{f(P(h, n2, -40, -36, t2))} {f(P(a, nk, -36, 36, t2))} {f(P(a, nk, -34))} "
+    path += f"C{f(P(a, nk, -38, -34, t1))} {f(P(hip, n1, -44, 40, t1))} {f(P(hip, n1, -40, -16, t1))}Z"
+    q = lambda w, v: P(a, nk, w, v, (t1 + t2) / 2)
+    inn = tone("M" + " L".join(f(q(w, v)) for w, v in ((-20, -20), (-4, -12), (14, -22), (32, -8), (24, 6), (34, 18), (10, 14), (-6, 24), (-14, 10), (-30, 8))) + "Z",
+               C["skin"][1])
+    for v in (-8, 2, 11):
+        inn += brush(q(-22, v), q(4, v + 5), q(28, v - 2), 1.6, "#e6e3f4")
+    r = lambda p, n, t: (lambda w, v: P(p, n, w, v, t))
+    k1, k2 = r(hip, n1, t1), r(h, n2, t2)
+    inn += brush(k1(40, 20), k1(14, 34), k1(-14, 28), 4) + brush(k1(36, 40), k1(18, 50), k1(-2, 50), 3)
+    inn += brush(k2(-44, -30), k2(-14, -16), k2(20, -26), 5) + brush(k2(44, -14), k2(16, -2), k2(-14, -8), 4)
+    inn += brush(k2(-36, -52), k2(-14, -44), k2(6, -50), 3) + brush(k1(-20, 0), q(-22, -40), q(-28, -26), 2.5)
+    s.part(path, "jeans", inner=inn, off=(12, -6))
+
+
+def arm(s, sh, a1, a2, hand, near, bat=None, bat_front=True, smear=None):
+    ux, uy = d2(a1)
+    el = (sh[0] + ux * 70, sh[1] + uy * 70)
+    vx, vy = d2(a2)
+    wr = (el[0] + vx * 62, el[1] + vy * 62)
+    g = (wr[0] + vx * 20, wr[1] + vy * 20)
+    s.part(UPPER, "sleeve", *sh, a1, inner=brush((-18, 50), (0, 60), (18, 48), 3) + brush((-18, 34), (-4, 42), (10, 38), 2.5))
+    if bat is not None:
+        if smear is not None:
+            r0, r1 = 120, 296
+            p = lambda ang, r: (g[0] + d2(ang)[0] * r, g[1] + d2(ang)[1] * r)
+            n = 12
+            n = 24
+            at = lambda i: smear + (bat - smear) * i / n
+            arc = [p(at(i), r1) for i in range(n + 1)] + [p(at(i), r1 - (r1 - r0) * (i / n) ** 1.3) for i in range(n, -1, -1)]
+            s.raw('<path d="M' + " L".join(f"{x:.1f},{y:.1f}" for x, y in arc) + 'Z" fill="#d9d2ff" opacity=".55"/>')
+        s.part(BAT, "wood", *g, bat, off=(6, -4), inner=(
+            brush((-6, 120), (-12, 190), (-6, 262), 3) + brush((6, 150), (12, 200), (6, 240), 2)
+            + "".join(f'<path d="M-14,{v} L14,{v + 9}" stroke="{INK}" stroke-width="6"/>' for v in range(-18, 60, 15))
+            + tone("M-30,236 C-14,226 -4,246 8,232 C18,240 30,230 34,240 L34,300 L-30,300Z", "#3a1b38")
+            + tone("M-10,238 L-4,214 L2,238Z M12,236 L15,222 L20,238Z", "#3a1b38")))
+    s.part(FORE, "sleeve", *el, a2, inner=brush((-16, 6), (-2, 16), (16, 6), 3) + brush((-14, 20), (0, 28), (12, 24), 2.5))
+    if hand == "fist":
+        s.part(FIST, "skin", *wr, a2, inner="".join(brush((26, 6 + q * 11), (12, 8 + q * 11), (0, 5 + q * 11), 2.6) for q in range(4))
+               + brush((-24, 8), (-10, 0), (6, 2), 3))
+    else:
+        s.part(CLAW, "skin", *wr, a2, inner=brush((-8, 40), (-8, 28), (-4, 20), 2.5) + brush((8, 40), (8, 28), (10, 18), 2.5))
+    s.part(SLEEVE, "shirt", *sh, a1 * .9, inner=brush((-24, 0), (-8, 14), (-10, 34), 3) + brush((14, -16), (20, 4), (22, 30), 3))
+
+
+# ---------------------------------------------------------------- poses
+BASE = dict(hx=0.0, hy=0.0, lean=14.0, ha=-10.0, hdx=0.0, hdy=0.0, a1=-24.0, a2=140.0, bat=-140.0,
+            b1=16.0, b2=34.0, ff=70.0, fb=-74.0, m=0.0, sq=1.0, lag=0.0, smear=None)
+
+
+def pose(**k):
     p = dict(BASE)
-    p.update(kw)
+    p.update(k)
     return p
 
 
 def mix(a, b, t):
-    out = {}
-    for k in a:
-        va, vb = a[k], b[k]
-        if isinstance(va, tuple):
-            out[k] = tuple(lerp(x, y, t) for x, y in zip(va, vb))
-        elif isinstance(va, (int, float)) and isinstance(vb, (int, float)):
-            out[k] = lerp(va, vb, t)
-        else:
-            out[k] = vb if t > 0.5 else va
-    return out
+    return {k: (a[k] + (b[k] - a[k]) * t) if isinstance(a[k], (int, float)) and isinstance(b[k], (int, float)) else (b[k] if t > .5 else a[k]) for k in a}
 
 
-IDLE_A = pose(bob=0, arm_f=(118, 70), bat=-62)
-IDLE_B = pose(bob=10, crouch=0.25, head=4, head_dy=4, arm_f=(122, 76), bat=-58, lean=2)
-SING = {
-    # sheet LEFT = forward: lunge forward, bat pointed ahead
-    "LEFT": pose(lean=-10, head=-8, head_dx=-14, arm_f=(170, 175), arm_b=(60, 100), bat=-168, mouth=0.9, crouch=0.2, bob=6),
-    # sheet RIGHT = back: rear back, bat cocked behind
-    "RIGHT": pose(lean=12, head=10, head_dx=10, arm_f=(70, 20), arm_b=(100, 120), bat=-20, mouth=0.8, bob=2),
-    "UP": pose(stretch=1.06, head=-12, head_dy=-12, arm_f=(-168, -112), arm_b=(70, 110), bat=-80, mouth=1.0, bob=-8),
-    "DOWN": pose(stretch=0.9, crouch=0.9, head=14, head_dy=14, head_dx=-6, arm_f=(130, 150), arm_b=(95, 60),
-                 bat=160, mouth=0.7, squint=0.6, bob=18),
-}
+FWD = pose(lean=28, ha=8, hx=26, hy=18, a1=34, a2=84, bat=98, b1=-60, b2=-34, m=1, ff=104, fb=-100)
+BACK = pose(lean=-14, ha=12, hx=-24, hy=6, a1=-86, a2=-128, bat=-196, b1=66, b2=112, m=.85, ff=84, fb=-66)
+UP = pose(lean=-8, ha=24, hy=-10, a1=-118, a2=-160, bat=-172, b1=48, b2=130, m=1, ff=62, fb=-62, sq=1.05)
+DOWN = pose(lean=36, ha=-14, hx=0, hy=58, a1=22, a2=50, bat=66, b1=64, b2=96, m=.7, ff=100, fb=-104, sq=.96)
+WIND = pose(lean=-22, ha=8, hx=-34, hy=10, a1=-100, a2=-150, bat=-118, b1=60, b2=96, m=.25, ff=92, fb=-60)
+HIT = pose(lean=36, ha=4, hx=52, hy=30, a1=22, a2=80, bat=-272, b1=-70, b2=-50, m=1, ff=128, fb=-104)
 
 
 def frame_list():
-    """[(name, pose, seed)] for every frame."""
     out = []
-    # idle: a slow menacing bob over 14 frames
-    for i in range(14):
-        t = 0.5 - 0.5 * math.cos(2 * math.pi * i / 14)
-        out.append((f"BF idle dance{i:04d}", mix(IDLE_A, IDLE_B, t), i))
-    # sing: hit hard, overshoot, settle (8 frames each)
-    for d, target in SING.items():
-        over = mix(IDLE_A, target, 1.18)
-        steps = [over, target, mix(target, over, 0.4), target, target, mix(target, IDLE_A, 0.08),
-                 mix(target, IDLE_A, 0.12), mix(target, IDLE_A, 0.15)]
-        for i, pz in enumerate(steps):
-            out.append((f"BF NOTE {d}0{i:03d}", pz, 100 + len(out)))
-    # the swing: wind back over the shoulder, then the strike, then follow through
-    windup = pose(lean=14, head=10, head_dx=12, arm_f=(-30, -4), arm_b=(100, 130), bat=-6, mouth=0.3, bob=2)
-    strike = pose(lean=-16, head=-10, head_dx=-22, arm_f=(150, 160), arm_b=(40, 80), bat=168, mouth=1.0, crouch=0.5, bob=14)
-    seq = [mix(IDLE_A, windup, t) for t in (0.2, 0.45, 0.7, 0.9, 1.0, 1.0, 1.02)]
-    prev = seq[-1]["bat"]
-    for t in (0.35, 0.75, 1.0, 1.0, 0.95, 0.9, 0.85):
-        pz = mix(windup, strike, t) if t <= 1 else strike
-        if t > 0.95 and pz is not strike:
-            pz = mix(strike, IDLE_A, (1 - t) * 0.6)
-        pz = dict(pz)
-        pz["smear"] = prev
-        prev = pz["bat"]
-        seq.append(pz)
-    for i, pz in enumerate(seq):
-        out.append((f"BF swing{i:04d}", pz, 300 + i))
+    lo = pose(hy=16, lean=20, ha=-15, a1=-18, a2=136, bat=-134, b1=20, b2=42, sq=.975)
+    for i in range(14):                                   # drops on the beat, creeps back up
+        t = (i // 2) / 6.5                                # on twos, like hand animation
+        k = math.sin(math.pi * min(1, t * 2.6) / 2) if t < .385 else (1 + math.cos(math.pi * (t - .385) / .615)) / 2
+        p = mix(BASE, lo, k)
+        p["lag"] = 9 * math.sin(2 * math.pi * t) * (1 - t)
+        out.append((f"BF idle dance{i:04d}", p, i))
+    for name, tgt in (("LEFT", FWD), ("RIGHT", BACK), ("UP", UP), ("DOWN", DOWN)):
+        for i, k in enumerate((.78, 1.14, 1.05, 1.0, 1.0, 1.0, 1.0, 1.0)):
+            p = mix(BASE, tgt, k)
+            p["m"] = min(1.05, max(0, p["m"]))
+            p["lag"] = (-16, 12, 6, 0, 0, 0, 0, 0)[i]
+            out.append((f"BF NOTE {name}0{i:03d}", p, 40 + len(out)))
+    seq = [mix(BASE, WIND, t) for t in (.25, .6, .9, 1.04, 1.0, 1.0, 1.0, 1.08)]
+    seq += [mix(WIND, HIT, t) for t in (.45, 1.06, 1.02, 1.0, 1.0, 1.0)]
+    for i, p in enumerate(seq):
+        if i in (8, 9, 10):
+            p["smear"] = p["bat"] + (0, 0, 0, 0, 0, 0, 0, 0, 75, 105, 40)[i]
+        out.append((f"BF swing{i:04d}", p, 300 + i))
     return out
 
 
-# ---------------------------------------------------------------- drawing
-def jag(pts, amp, seed, every=1):
-    """Roughen a polyline/polygon so edges look torn."""
-    rng = np.random.default_rng(seed)
+def draw_svg(p):
+    s = Svg()
+    hip = (FEET_X + p["hx"], FEET_Y - 212 + p["hy"])
+    lean = math.radians(p["lean"])
+    T = lambda x, y: (hip[0] + x * math.cos(lean) - y * math.sin(lean), hip[1] + x * math.sin(lean) + y * math.cos(lean))
+    neck = T(10, -140 * p["sq"])
+    arm(s, T(40, -108 * p["sq"]), p["b1"], p["b2"], "claw", False)
+    leg(s, (hip[0] + 22, hip[1] + 6), (FEET_X + p["ff"], FEET_Y - 12), 1, False)
+    leg(s, (hip[0] - 22, hip[1] + 6), (FEET_X + p["fb"], FEET_Y), 1, True)
+    s.part("M-24,-20 L26,-20 L26,34 L-22,36Z", "skin", *neck, -p["lean"])
+    s.part(SHIRT, "shirt", *hip, -p["lean"], 1, p["sq"], inner=(
+        tone("M-20,-150 C-6,-126 24,-124 34,-146Z", C["skin"][1])
+        + brush((-26, -142), (6, -108), (40, -142), 6)
+        + '<path d="M2,-80 a30,31 0 1,1 .1,0" fill="none" stroke="#6d3a86" stroke-width="7" stroke-dasharray="60 7 38 9"/>'
+        + '<path d="M6,-86 l-9,20 l12,8 l-14,20 l8,6 l-8,16" fill="none" stroke="#6d3a86" stroke-width="5"/>'
+        + tone("M-50,-46 L-34,-58 L-26,-44 L-8,-46 L-22,-34 L-28,-18 L-38,-32Z", C["sleeve"][1])
+        + tone("M34,-34 L52,-46 L64,-30 L48,-24 L42,-10Z", C["sleeve"][1])
+        + brush((-50, -112), (-34, -84), (-46, -50), 4) + brush((-20, -30), (-8, -8), (-14, 22), 4)
+        + brush((52, -104), (40, -70), (50, -44), 4) + brush((14, -40), (30, -14), (24, 18), 4) + brush((-56, -8), (-40, 0), (-34, 18), 3)))
+    head(s, neck[0], neck[1] + 4, -p["lean"] * .35 + p["ha"] + p["lean"] * .0, p["m"], lag=p["lag"])
+    arm(s, T(-34, -108 * p["sq"]), p["a1"], p["a2"], "fist", True, bat=p["bat"], smear=p["smear"])
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">' + "".join(s.out) + "</svg>")
+
+
+def rasterize(svgs, w, h, scale=1):
+    """Render SVG strings with Chromium; returns RGBA images."""
+    from playwright.sync_api import sync_playwright
     out = []
-    for i, (x, y) in enumerate(pts):
-        if i % every == 0:
-            out.append((x + rng.uniform(-amp, amp), y + rng.uniform(-amp, amp)))
-        else:
-            out.append((x, y))
+    with sync_playwright() as pw:
+        exe = "/opt/pw-browsers/chromium"
+        b = pw.chromium.launch(**({"executable_path": exe} if os.path.isfile(exe) or os.path.islink(exe) else {}))
+        pg = b.new_page(viewport={"width": w, "height": h}, device_scale_factor=scale)
+        for svg in svgs:
+            pg.set_content(f'<body style="margin:0;background:transparent">{svg}</body>')
+            out.append(Image.open(io.BytesIO(pg.screenshot(omit_background=True))).convert("RGBA"))
+        b.close()
     return out
-
-
-def draw(p, seed=0):
-    c = SketchCanvas(W, H, seed)
-    S = R.SS
-    st = p["stretch"]
-    bob = p["bob"]
-    crouch = p["crouch"]
-
-    # --- skeleton
-    hip = (CX + 6, FEET_Y - 215 * st + bob + crouch * 40)
-    torso_len = 128 * st
-    lean = p["lean"]
-    neck = polar(hip, -90 + lean, torso_len)
-    shoulder_f = polar(neck, 180 + lean, 30)          # front shoulder (toward the left)
-    shoulder_b = polar(neck, lean, 30)
-    head_c = (neck[0] - 18 + p["head_dx"], neck[1] - 92 + p["head_dy"])
-    foot_f = (CX - 62, FEET_Y)
-    foot_b = (CX + 62, FEET_Y)
-
-    def leg(hipx, foot, k):
-        # two-segment leg; the knees go forward (left) when he crouches
-        mid = ((hipx[0] + foot[0]) / 2 - (8 + 46 * crouch) * k, (hipx[1] + foot[1]) / 2 - 4)
-        return [hipx, mid, (foot[0] + 6, foot[1] - 40)]
-
-    leg_f = leg((hip[0] - 28, hip[1] + 24), foot_f, 1.0)
-    leg_b = leg((hip[0] + 28, hip[1] + 24), foot_b, 0.7)
-
-    def arm(sh, angs, l1=72, l2=64):
-        elbow = polar(sh, angs[0], l1)
-        hand = polar(elbow, angs[1], l2)
-        return [sh, elbow, hand]
-
-    arm_f = arm(shoulder_f, p["arm_f"])
-    arm_b = arm(shoulder_b, p["arm_b"])
-    hand = arm_f[2]
-    bat_ang = p["bat"]
-
-    # --- helpers
-    def limb_mask(pts, w):
-        return c.mask(lines=[(R.spline(pts, closed=False, steps=8), w)])
-
-    def shoe(foot, flip, sd):
-        x, y = foot
-        # a chunky high-top sneaker, toe pointing left, scuffed and split
-        upper = c.mask(polys=[R.spline([(x - 70, y - 16), (x - 56, y - 44), (x - 20, y - 52), (x + 18, y - 64),
-                                        (x + 40, y - 56), (x + 44, y - 18), (x + 30, y - 10), (x - 62, y - 8)])])
-        sole = c.mask(polys=[R.spline([(x - 76, y - 16), (x + 46, y - 18), (x + 50, y + 2), (x - 78, y + 4)])])
-
-        def laces(d, S):
-            for k in range(4):
-                lx = x - 34 + k * 14
-                d.line([((lx - 7) * S, (y - 48 + k * 2) * S), ((lx + 7) * S, (y - 34 + k * 2) * S)], fill=SOLE, width=int(5 * S))
-            d.line([((x - 62) * S, (y - 22) * S), ((x - 46) * S, (y - 30) * S), ((x - 40) * S, (y - 22) * S)],
-                   fill=VOID, width=int(4 * S))
-            d.ellipse([(x + 16) * S, (y - 40) * S, (x + 30) * S, (y - 26) * S], outline=SOLE, width=int(3 * S))
-        c.part(sole, SOLE, shade=5, light=0)
-        c.part(upper, SHOE, details=laces, shade=10, light=5)
-
-    def bat_layer(angle, alpha=1.0):
-        L = 290
-        ux, uy = math.cos(math.radians(angle)), math.sin(math.radians(angle))
-        px, py = -uy, ux
-        g = (hand[0] - ux * 18, hand[1] - uy * 18)
-        prof = [(-0.04, 9), (-0.02, 11), (0.0, 7), (0.35, 8), (0.62, 14), (0.85, 17), (0.97, 15), (1.0, 10)]
-        left = [(g[0] + ux * L * t + px * w, g[1] + uy * L * t + py * w) for t, w in prof]
-        right = [(g[0] + ux * L * t - px * w, g[1] + uy * L * t - py * w) for t, w in prof]
-        m = c.mask(polys=[left + right[::-1]])
-
-        def grain(d, S):
-            for t0, off in ((0.45, 3), (0.7, -5), (0.82, 4)):
-                a0 = (g[0] + ux * L * t0 + px * off, g[1] + uy * L * t0 + py * off)
-                a1 = (g[0] + ux * L * (t0 + 0.1) + px * off, g[1] + uy * L * (t0 + 0.1) + py * off)
-                d.line([(a0[0] * S, a0[1] * S), (a1[0] * S, a1[1] * S)], fill=(84, 58, 42), width=int(2 * S))
-            for t0, off in ((0.74, -6), (0.9, 6)):
-                q = (g[0] + ux * L * t0 + px * off, g[1] + uy * L * t0 + py * off)
-                d.ellipse([(q[0] - 3) * S, (q[1] - 3) * S, (q[0] + 3) * S, (q[1] + 3) * S], fill=(60, 40, 32))
-            # grip tape
-            for k in range(4):
-                q = (g[0] + ux * L * (0.04 + k * 0.07), g[1] + uy * L * (0.04 + k * 0.07))
-                d.line([((q[0] - px * 9) * S, (q[1] - py * 9) * S), ((q[0] + px * 9) * S, (q[1] + py * 9) * S)],
-                       fill=(36, 30, 44), width=int(5 * S))
-        if alpha >= 1:
-            c.part(m, WOOD, details=grain, shade=6, light=4, outline=4.5)
-        else:
-            lay = c.layer()
-            d = ImageDraw.Draw(lay)
-            d.polygon([(x * S, y * S) for x, y in left + right[::-1]], fill=(170, 150, 140, int(255 * alpha)))
-            c.paint(lay)
-
-    def jeans_leg(pts, side_seed, bunch=1.0):
-        """A baggy jeans leg along the leg's line: wide, a little wider at the
-        knee, bunched and frayed at the bottom over the shoe, with rips."""
-        line = R.spline(pts, closed=False, steps=10)
-        left, right = [], []
-        n = len(line)
-        for i, (x, y) in enumerate(line):
-            j = min(i + 1, n - 1)
-            k0 = max(i - 1, 0)
-            dx, dy = line[j][0] - line[k0][0], line[j][1] - line[k0][1]
-            ln = math.hypot(dx, dy) or 1
-            nx, ny = -dy / ln, dx / ln
-            t = i / (n - 1)
-            w = 27 + 6 * math.sin(math.pi * t) + 10 * max(0, t - 0.8) / 0.2 * bunch
-            left.append((x + nx * w, y + ny * w))
-            right.append((x - nx * w, y - ny * w))
-        # frayed bottom edge
-        hem = []
-        a0, b0 = right[-1], left[-1]
-        for k in range(7):
-            u = k / 6
-            hem.append((lerp(a0[0], b0[0], u), lerp(a0[1], b0[1], u) + (9 if k % 2 else 0)))
-        poly = jag(left + hem[::-1][::-1] if False else left + hem[::-1], 1.5, side_seed) + right[::-1]
-        poly = left + list(reversed(hem)) + right[::-1]
-        knee = line[int(n * 0.5)]
-
-        def rips(d, S):
-            # a torn knee showing the dark underneath, and a couple of slashes
-            pts_ = jag(R.ellipse_pts(knee[0] - 2, knee[1], 15, 10, n=12), 3.5, side_seed + 5)
-            d.polygon([(x * S, y * S) for x, y in pts_], fill=VOID)
-            for k in range(3):
-                d.line([((knee[0] - 12) * S, (knee[1] - 6 + k * 6) * S), ((knee[0] + 12) * S, (knee[1] - 4 + k * 6) * S)],
-                       fill=(196, 194, 232), width=int(2 * S))
-            q = line[int(n * 0.25)]
-            d.line([((q[0] - 10) * S, (q[1] - 4) * S), ((q[0] + 8) * S, (q[1] + 6) * S)], fill=INK, width=int(3 * S))
-            q = line[int(n * 0.78)]
-            d.line([((q[0] - 12) * S, q[1] * S), ((q[0] + 10) * S, (q[1] + 2) * S)], fill=(150, 148, 214), width=int(3 * S))
-        return c.mask(polys=[poly]), rips
-
-    # back leg: shoe, then the jeans over its top
-    shoe(foot_b, False, 1)
-    m, det = jeans_leg(leg_b, 11)
-    c.part(m, PANTS, details=det, shade=12)
-    # back arm: long dark sleeve, torn T-shirt sleeve, pale fist
-    c.part(limb_mask(arm_b, 30), SLEEVE, shade=8)
-    c.part(c.mask(lines=[([arm_b[0], polar(arm_b[0], p["arm_b"][0], 34)], 46)]), SHIRT, shade=10)
-    c.part(c.mask(circles=[(arm_b[2][0], arm_b[2][1], 21)]), SKIN, shade=6)
-
-    behind = -90 < bat_ang < 20          # pointing up/back: behind the body
-    if p["smear"] is not None:
-        a0 = p["smear"]
-        for k in range(1, 5):
-            bat_layer(a0 + (bat_ang - a0) * k / 5, 0.1 + 0.05 * k)
-    if behind:
-        bat_layer(bat_ang)
-
-    # front leg, and the waist of the jeans joining the two legs
-    shoe(foot_f, False, 2)
-    m, det = jeans_leg(leg_f, 22)
-    c.part(m, PANTS, details=det, shade=12)
-    waist = [(hip[0] - 62, hip[1] - 18), (hip[0] + 62, hip[1] - 18), (hip[0] + 60, hip[1] + 40),
-             (hip[0] + 4, hip[1] + 52), (hip[0] - 60, hip[1] + 44)]
-    c.part(c.mask(polys=[waist]), PANTS, shade=12)
-
-    # torso: the shirt, with a ripped hem and holes
-    t_top = (neck[0], neck[1] + 4)
-    shirt_pts = [polar(t_top, 180 + lean, 64), polar(t_top, lean, 60),
-                 polar(polar(hip, lean, 56), -90 + lean, 4), polar(polar(hip, 180 + lean, 62), -90 + lean, 4)]
-    hem = []
-    a, b = shirt_pts[2], shirt_pts[3]
-    teeth = 9
-    for k in range(teeth + 1):
-        u = k / teeth
-        x, y = lerp(a[0], b[0], u), lerp(a[1], b[1], u)
-        hem.append((x, y + (16 if k % 2 else 0) + (6 if k % 3 == 0 else 0)))
-    # rounded shoulders, a slight taper to the waist, then the torn hem
-    up = lambda q, d: polar(q, -90 + lean, d)
-    side = lambda q, d: polar(q, lean, d)
-    ctrl = [side(up(hip, -12), -70), side(up(hip, torso_len * 0.55), -72), side(up(hip, torso_len - 6), -68),
-            side(up(hip, torso_len + 6), -38), side(up(hip, torso_len - 4), -14), side(up(hip, torso_len - 4), 14),
-            side(up(hip, torso_len + 6), 36), side(up(hip, torso_len - 6), 64), side(up(hip, torso_len * 0.55), 68),
-            side(up(hip, -12), 66)]
-    shirt_poly = R.spline(ctrl, closed=False, steps=8) + hem[::-1][::-1] if False else R.spline(ctrl, closed=False, steps=8)
-    a2, b2 = ctrl[-1], ctrl[0]
-    for k in range(teeth + 1):
-        u = k / teeth
-        x, y = lerp(a2[0], b2[0], u), lerp(a2[1], b2[1], u)
-        shirt_poly.append((x, y + (18 if k % 2 else 0) + (7 if k % 3 == 0 else 0)))
-
-    def shirt_detail(d, S):
-        cx, cy = polar(hip, -90 + lean, torso_len * 0.55)
-        cx -= 8
-        # the cracked circle logo
-        d.ellipse([(cx - 20) * S, (cy - 20) * S, (cx + 20) * S, (cy + 20) * S], outline=(70, 32, 48), width=int(5 * S))
-        d.line([((cx - 6) * S, (cy - 24) * S), ((cx + 2) * S, (cy - 4) * S), ((cx - 4) * S, (cy + 4) * S),
-                ((cx + 5) * S, (cy + 24) * S)], fill=(70, 32, 48), width=int(4 * S))
-        # holes showing the dark underneath, frayed edges
-        for hx, hy, r in ((cx + 30, cy - 26, 11), (cx - 26, cy + 26, 9)):
-            pts = jag(R.ellipse_pts(hx, hy, r * 1.2, r * 0.8, n=12), 3, int(hx))
-            d.polygon([(x * S, y * S) for x, y in pts], fill=VOID)
-            d.line([(x * S, y * S) for x, y in pts + pts[:1]], fill=(186, 180, 196), width=int(2 * S))
-        # dirt
-        d.line([((cx + 20) * S, (cy + 30) * S), ((cx + 34) * S, (cy + 40) * S)], fill=(118, 112, 132), width=int(6 * S))
-    c.part(c.mask(polys=[shirt_poly]), SHIRT, details=shirt_detail, shade=14, light=4)
-    # neck
-    c.part(c.mask(polys=[[polar(neck, 180, 14), polar(neck, 0, 14), (neck[0] + 14, neck[1] + 16), (neck[0] - 14, neck[1] + 16)]]),
-           SKIN, shade=0, light=0, outline=3)
-
-    # --- head: hair spikes behind, head, cap, face
-    hx, hy = head_c
-    ht = p["head"]
-    rotp = lambda q: R.rot(q, ht, (hx, hy + 40))
-    spikes = []
-    # a big messy mop sticking out the back and top from under the cap, in two layers
-    hair_back = []
-    for k, (ang, ln, wd) in enumerate(((-58, 140, 20), (-36, 168, 20), (-16, 182, 19), (4, 178, 18), (22, 164, 17),
-                                       (40, 142, 15), (58, 118, 13), (74, 100, 12), (-80, 120, 18))):
-        base = (hx + 26, hy - 26)
-        tip = (base[0] + math.cos(math.radians(ang)) * ln, base[1] + math.sin(math.radians(ang)) * ln * 0.85)
-        l = (base[0] + math.cos(math.radians(ang - 90)) * wd * 2.4, base[1] + math.sin(math.radians(ang - 90)) * wd * 2.4)
-        r = (base[0] + math.cos(math.radians(ang + 90)) * wd * 2.4, base[1] + math.sin(math.radians(ang + 90)) * wd * 2.4)
-        # a slight curl at the tip
-        mid = ((l[0] + tip[0]) / 2 + 6, (l[1] + tip[1]) / 2 - 6)
-        hair_back.append([rotp(l), rotp(mid), rotp(tip), rotp(r)])
-    c.part(c.mask(polys=hair_back), HAIR, shade=10)
-    for k, (ang, ln, wd) in enumerate(((-26, 120, 12), (10, 130, 11), (44, 104, 10))):
-        base = (hx + 40, hy - 10)
-        tip = (base[0] + math.cos(math.radians(ang)) * ln, base[1] + math.sin(math.radians(ang)) * ln * 0.85)
-        l = (base[0] + math.cos(math.radians(ang - 90)) * wd * 2.2, base[1] + math.sin(math.radians(ang - 90)) * wd * 2.2)
-        r = (base[0] + math.cos(math.radians(ang + 90)) * wd * 2.2, base[1] + math.sin(math.radians(ang + 90)) * wd * 2.2)
-        spikes.append([rotp(l), rotp(tip), rotp(r)])
-    c.part(c.mask(polys=spikes), (150, 152, 230), shade=8)
-    head_poly = [rotp(q) for q in R.spline([(hx - 104, hy - 12), (hx - 80, hy - 78), (hx + 10, hy - 98), (hx + 90, hy - 64),
-                                            (hx + 102, hy + 10), (hx + 70, hy + 80), (hx - 12, hy + 100), (hx - 92, hy + 66)])]
-    # a long pointed ear sweeping back
-    ear = [rotp(q) for q in [(hx + 74, hy - 8), (hx + 140, hy - 58), (hx + 104, hy + 4), (hx + 86, hy + 34)]]
-    c.part(c.mask(polys=[ear]), SKIN, shade=6, light=3)
-
-    def face(d, S):
-        sq = p["squint"]
-        mo = p["mouth"]
-        P = lambda q: (rotp(q)[0] * S, rotp(q)[1] * S)
-        # the eyes sink into black shadow under the cap, with a ragged lower edge
-        band = [(hx - 100, hy - 44), (hx + 40, hy - 50), (hx + 40, hy + 2)]
-        for k in range(12, -1, -1):
-            u = k / 12
-            band.append((lerp(hx - 100, hx + 40, u), hy + 6 + (12 if k % 2 else 0) + 10 * math.sin(u * math.pi) - sq * 8))
-        d.polygon([P(c.wob(*q)) for q in band], fill=VOID)
-        # tiny white pinpoints, one bigger than the other
-        for ex, ey, r in ((hx - 50, hy - 10 + sq * 4, 4.2), (hx + 2, hy - 14 + sq * 3, 3.0)):
-            d.ellipse([P((ex - r, ey - r))[0], P((ex - r, ey - r))[1], P((ex + r, ey + r))[0], P((ex + r, ey + r))[1]], fill=GLOW)
-        # a huge grin full of teeth, stretched almost ear to ear; it opens when he sings
-        mx0, mx1, my = hx - 92, hx + 44, hy + 32
-        top, bot = [], []
-        n = 17
-        for k in range(n):
-            u = k / (n - 1)
-            x = lerp(mx0, mx1, u)
-            curve = math.sin(math.pi * u)
-            yt = my + 4 * curve - 16 * (1 - curve) ** 1.5 - mo * 4
-            top.append(c.wob(x, yt))
-            bot.append(c.wob(x, yt + 18 * curve + 6 + mo * 30 * curve))
-        d.polygon([P(q) for q in top + bot[::-1]], fill=GLOW)
-        gap = [(q[0], (q[1] + r[1]) / 2 + mo * 2) for q, r in zip(top, bot)]
-        if mo > 0.15:
-            # open: dark gap between the rows of teeth
-            g_top = [(q[0], q[1] + 9 + mo * 3) for q in top]
-            g_bot = [(r[0], r[1] - 9 - mo * 3) for r in bot]
-            d.polygon([P(q) for q in g_top + g_bot[::-1]], fill=VOID)
-        else:
-            d.line([P(q) for q in gap], fill=INK, width=int(3 * S))
-        # lines between the teeth
-        for k in range(1, n - 1):
-            q, r = top[k], bot[k]
-            d.line([P(q), P(((q[0] + r[0]) / 2, (q[1] + r[1]) / 2 - (4 if mo > 0.15 else 0)))], fill=INK, width=int(2.4 * S))
-            d.line([P(((q[0] + r[0]) / 2, (q[1] + r[1]) / 2 + (4 if mo > 0.15 else 0))), P(r)], fill=INK, width=int(2.4 * S))
-        d.line([P(q) for q in top + bot[::-1] + top[:1]], fill=INK, width=int(4 * S))
-        # cheek creases at the ends of the grin
-        for q, dd in ((top[0], -1), (top[-1], 1)):
-            d.line([P(q), P((q[0] + dd * 8, q[1] - 10))], fill=INK, width=int(3 * S))
-    c.part(c.mask(polys=[head_poly]), SKIN, details=face, shade=14, light=5)
-    # jagged bangs hanging down over the forehead and one eye
-    bangs = [rotp(q) for q in [(hx - 108, hy - 50), (hx - 122, hy + 14), (hx - 92, hy - 22), (hx - 86, hy + 20),
-                               (hx - 62, hy - 26), (hx - 52, hy + 8), (hx - 32, hy - 32), (hx - 12, hy - 6),
-                               (hx - 2, hy - 44), (hx + 26, hy - 24), (hx + 40, hy - 62), (hx - 60, hy - 76)]]
-    c.part(c.mask(polys=[bangs]), HAIR, shade=6, light=5)
-
-    # the cap, backwards, torn brim sticking out behind
-    cap_poly = [rotp(q) for q in R.spline([(hx - 80, hy - 40), (hx - 50, hy - 96), (hx + 20, hy - 112), (hx + 84, hy - 80),
-                                           (hx + 96, hy - 36), (hx + 20, hy - 54), (hx - 40, hy - 46)])]
-    brim = [rotp(q) for q in jag([(hx + 70, hy - 66), (hx + 150, hy - 60), (hx + 158, hy - 42), (hx + 90, hy - 34)], 4, seed + 7)]
-
-    def cap_detail(d, S):
-        # front panel, a seam and a rip
-        panel = [rotp(q) for q in [(hx - 80, hy - 40), (hx - 52, hy - 94), (hx - 10, hy - 104), (hx - 22, hy - 48)]]
-        d.polygon([(x * S, y * S) for x, y in panel], fill=CAP_FRONT)
-        d.line([(rotp(q)[0] * S, rotp(q)[1] * S) for q in [(hx - 10, hy - 104), (hx - 22, hy - 48)]], fill=(50, 14, 24), width=int(4 * S))
-        rip = [rotp(q) for q in jag([(hx + 30, hy - 92), (hx + 48, hy - 80), (hx + 40, hy - 64), (hx + 24, hy - 72)], 3, seed + 3)]
-        d.polygon([(x * S, y * S) for x, y in rip], fill=VOID)
-    c.part(c.mask(polys=[brim]), CAP, shade=6, light=3)
-    c.part(c.mask(polys=[cap_poly]), CAP, details=cap_detail, shade=10, light=5)
-
-    # front arm and the bat in his fist
-    if not behind:
-        bat_layer(bat_ang)
-    c.part(limb_mask(arm_f, 31), SLEEVE, shade=8)
-    sl_end = polar(arm_f[0], p["arm_f"][0], 38)
-    c.part(c.mask(polys=[jag(R.ellipse_pts((arm_f[0][0] + sl_end[0]) / 2, (arm_f[0][1] + sl_end[1]) / 2, 30, 24,
-                                            p["arm_f"][0], n=14), 4, seed + 9)]), SHIRT, shade=10)
-    fist = c.mask(circles=[(hand[0], hand[1], 23)])
-
-    def knuckles(d, S):
-        for k in range(3):
-            q = (hand[0] - 8 + k * 8, hand[1] - 6)
-            d.line([(q[0] * S, q[1] * S), ((q[0] + 2) * S, (q[1] + 8) * S)], fill=(70, 66, 96), width=int(3 * S))
-    c.part(fist, SKIN, details=knuckles, shade=6, light=3)
-
-    return c.image()
 
 
 def distorted(img, seed):
-    """A little distorted: a slight warp and, now and then, a torn row."""
-    arr = np.asarray(img).astype(np.float32)
-    Hh, Ww = arr.shape[:2]
+    """Now and then a torn row, so he never looks quite stable."""
     rng = np.random.default_rng(700 + seed)
-    y = np.arange(Hh)
-    dx = 1.4 * np.sin(2 * np.pi * y / 53 + seed * 0.7)
-    if rng.random() < 0.45:
-        y0 = int(rng.integers(40, Hh - 120))
-        dx[y0:y0 + int(rng.integers(4, 12))] += rng.choice([-1, 1]) * rng.uniform(6, 12)
-    cols = np.arange(Ww)[None, :]
-    src = np.clip(np.round(cols - dx[:, None]).astype(int), 0, Ww - 1)
-    out = np.take_along_axis(arr, src[..., None].repeat(4, axis=2), axis=1)
-    return Image.fromarray(out.astype(np.uint8), "RGBA")
+    if rng.random() > .3:
+        return img
+    a = np.asarray(img).copy()
+    for _ in range(int(rng.integers(1, 3))):
+        y, h = int(rng.integers(120, H - 160)), int(rng.integers(5, 14))
+        a[y:y + h] = np.roll(a[y:y + h], int(rng.choice([-1, 1]) * rng.integers(8, 20)), axis=1)
+    return Image.fromarray(a, "RGBA")
 
 
-def render_frame(job):
-    name, p, seed = job
-    return name, distorted(draw(p, seed), seed)
+def render(frames):
+    """Draw each distinct pose once; repeated poses share one image, so the
+    packer stores them once and the sheet fits a phone's 4096 px limit."""
+    svgs = [draw_svg(p) for _, p, _ in frames]
+    first = {}
+    for i, v in enumerate(svgs):
+        first.setdefault(v, i)
+    keys = list(first)
+    n = max(1, min(4, os.cpu_count() or 1))
+    with Pool(n) as pool:
+        parts = pool.starmap(rasterize, [(keys[k::n], W, H) for k in range(n)])
+    imgs = {keys[k::n][j]: distorted(im, frames[first[keys[k::n][j]]][2]) for k in range(n) for j, im in enumerate(parts[k])}
+    return [(f[0], imgs[v]) for f, v in zip(frames, svgs)]
+
+
+def icon():
+    """300x150 health icon: [normal | losing]."""
+    out = Image.new("RGBA", (300, 150))
+    svgs = []
+    for m in (0.0, 1.0):
+        s = Svg()
+        head(s, 205, 300 - 30 * m, 0, m)
+        svgs.append('<svg xmlns="http://www.w3.org/2000/svg" width="450" height="400">' + "".join(s.out) + "</svg>")
+    for i, im in enumerate(rasterize(svgs, 450, 400)):
+        im = im.crop(im.getbbox())
+        im.thumbnail((146, 146), Image.LANCZOS)
+        out.alpha_composite(im, (i * 150 + (150 - im.width) // 2, (150 - im.height) // 2))
+    return out
 
 
 def build(out_images, pack):
-    """Draw every frame, pack bf-shadow.png/xml and the health icon."""
-    import os
-    from multiprocessing import Pool
-    with Pool() as pool:
-        frames = pool.map(render_frame, frame_list())
+    drawn, flipped = render(frame_list()), {}
+    for _, im in drawn:
+        if id(im) not in flipped:
+            flipped[id(im)] = im.transpose(Image.FLIP_LEFT_RIGHT)
+    frames = [(n, flipped[id(im)]) for n, im in drawn]
     sheet, xml = pack(frames, "bf-shadow")
     os.makedirs(os.path.join(out_images, "characters"), exist_ok=True)
     os.makedirs(os.path.join(out_images, "icons"), exist_ok=True)
     sheet.save(os.path.join(out_images, "characters", "bf-shadow.png"), optimize=True)
     with open(os.path.join(out_images, "characters", "bf-shadow.xml"), "w", encoding="utf-8") as f:
         f.write(xml)
-    icon(dict(frames)["BF idle dance0000"]).save(os.path.join(out_images, "icons", "bf-shadow.png"))
+    icon().save(os.path.join(out_images, "icons", "bf-shadow.png"))
     return sheet.size, len(frames)
-
-
-# where his feet are once the sheet is mirrored to face the player
-FEET_MIRRORED_X = W - CX
-
-
-def icon(frame):
-    """300x150 health icon: [normal | losing]."""
-    a = np.asarray(frame)[..., 3]
-    rows = np.where(a.max(1) > 128)[0]
-    top = rows[0]
-    head = frame.crop((CX - 190, max(0, top), CX + 150, max(0, top) + 300))
-    head.thumbnail((150, 150), Image.LANCZOS)
-    tile = Image.new("RGBA", (150, 150))
-    tile.alpha_composite(head, ((150 - head.width) // 2, (150 - head.height) // 2))
-    lose = np.asarray(tile).copy()
-    rng = np.random.default_rng(3)
-    for y in range(0, 150, 6):
-        if rng.random() < 0.45:
-            lose[y:y + 6] = np.roll(lose[y:y + 6], int(rng.integers(-14, 15)), axis=1)
-    out = Image.new("RGBA", (300, 150))
-    out.alpha_composite(tile, (0, 0))
-    out.alpha_composite(Image.fromarray(lose, "RGBA"), (150, 0))
-    return out

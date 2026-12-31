@@ -112,7 +112,7 @@ def shadow_bf():
     dy = shadowbf.H - shadowbf.FEET_Y
     return {"version": "1.0.0", "name": "Shadow BF", "renderType": "sparrow", "assetPath": "characters/bf-shadow",
             "flipX": True, "scale": 1.0, "singTime": 8.0, "startingAnimation": "idle",
-            "offsets": [round(dx), round(dy)], "cameraOffsets": [0, -40],
+            "offsets": [round(dx), round(dy)], "cameraOffsets": [0, 240],
             "healthIcon": {"id": "sl-shadow", "flipX": False}, "animations": anims}
 
 
@@ -143,7 +143,7 @@ STAGES = {
     "sl-bedroom": dict(name="Bedroom", room="bedroom", dad=[305, 862],
                        glows=[("doorglow", -80, -140), ("moonbeam", 780, 250)]),
     "sl-hallway": dict(name="Hallway", room="hallway", dad=[305, 862],
-                       glows=[("lamplight", -154, -106)]),
+                       glows=[("lamplight", -160, 10)]),
 }
 
 

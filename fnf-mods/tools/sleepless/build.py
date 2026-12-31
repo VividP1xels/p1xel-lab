@@ -112,22 +112,29 @@ def build_characters():
     # about (205, 762). Place both so their feet land there.
     P, PT = shadowsprite.PAD, shadowsprite.PAD_TOP
     # Distorted BF: Boyfriend's poses, padded
-    x, y = -P, 350 - PT
+    # Codename mirrors the x offset of a player-type character standing on the
+    # opponent's side, so x is negated; the camera aims from the frame's middle
+    # plus x/y, so camx/camy bring it back to (470, 500) in the world.
+    def cam(x, y, w, h):
+        return round(470 - (100 + w / 2 + 150 + x)), round(500 - (100 + h / 2 - 100 + y))
+    x, y = P, 350 - PT
+    camx, camy = cam(x, y, 411 + 2 * P, 412 + PT + shadowsprite.PAD_BOTTOM)
     anims = [f'\t<anim name="{a}" anim="{pre}" x="{ox}" y="{oy}" fps="24" loop="false"/>'
              for a, pre, ox, oy in shadowsprite.CNE_ANIMS]
     write(p("data", "characters", "bf-double.xml"), f"""<!DOCTYPE codename-engine-character>
-<character x="{x}" y="{y}" sprite="bf-double" flipX="true" isPlayer="true" icon="bf-double" color="#8A9AA0">
+<character x="{x}" y="{y}" sprite="bf-double" flipX="true" isPlayer="true" icon="bf-double" color="#8A9AA0" camx="{camx}" camy="{camy}">
 """ + "\n".join(anims) + """
 </character>
 """)
     # Shadow BF: his own drawing, one fixed rig, so no per-animation offsets
-    x = round(205 - shadowbf.FEET_MIRRORED_X)
+    x = round(shadowbf.FEET_MIRRORED_X - 205)
     y = round(762 - shadowbf.FEET_Y)
+    camx, camy = cam(x, y, shadowbf.W, shadowbf.H)
     anims = [f'\t<anim name="{a}" anim="{pre}" x="0" y="0" fps="24" loop="false"/>'
              for a, pre, _, _ in shadowsprite.CNE_ANIMS]
     anims.append('\t<anim name="swing" anim="BF swing" x="0" y="0" fps="18" loop="false"/>')
     write(p("data", "characters", "bf-shadow.xml"), f"""<!DOCTYPE codename-engine-character>
-<character x="{x}" y="{y}" sprite="bf-shadow" flipX="true" isPlayer="true" icon="bf-shadow" color="#1E1A2E">
+<character x="{x}" y="{y}" sprite="bf-shadow" flipX="true" isPlayer="true" icon="bf-shadow" color="#1E1A2E" camx="{camx}" camy="{camy}">
 """ + "\n".join(anims) + """
 </character>
 """)
@@ -248,6 +255,7 @@ def rebuild_menus():
         write(p("songs", s.folder, "scripts", "sleepless.hx"),
               scripts.song_script(s, info["mode"], info["clock"], "OCT 31 1998"))
     build_characters()
+    build_stages()
     build_menus(titles)
     menus.build(MOD)
     out = zip_mod()

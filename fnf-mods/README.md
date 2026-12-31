@@ -26,8 +26,8 @@ Story Mode, or pick songs in Freeplay.
 - **Opponents.**
   - The TV has a face on its screen that sings, and it turns red for the last section.
     At the end of its song it clicks off.
-  - The shadow (`images/characters/bf-shadow.png`) is a near-black Boyfriend whose eyes
-    glow cold blue, with a breathing rim of light. It's barely there at first and gets
+  - The shadow (`images/characters/bf-shadow.png`) is an original character:
+    hollow eyes leaking ink, a huge grin, a torn backwards cap, ripped clothes and a bat. It's barely there at first and gets
     clearer as the song goes on.
   - The double (`images/characters/bf-double.png`) is a grey, washed-out Boyfriend with
     blood-red hair and eyes, run through a shader that tears rows and adds constant jitter. His notes drain a little of your health on
@@ -58,7 +58,8 @@ double have their own sheets in the mod, made from his.
 
 ## Rebuild or change it
 
-Needs Python 3 with `numpy`, `scipy` and `Pillow`, plus `ffmpeg` with Vorbis.
+Needs Python 3 with `numpy`, `scipy`, `Pillow` and `playwright` (Chromium draws the
+vector art in `shadowbf.py` and `rooms.py`), plus `ffmpeg` with Vorbis.
 
 ```bash
 python3 fnf-mods/tools/sleepless/build.py
