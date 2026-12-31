@@ -35,18 +35,6 @@ class SongOne extends Song
     super('song-one');
   }
 
-  function dad():Dynamic
-  {
-    return PlayState.instance.currentStage == null ? null : PlayState.instance.currentStage.getDad();
-  }
-
-  function setLook(suffix:String):Void
-  {
-    if (dad() == null) return;
-    dad().idleSuffix = suffix;
-    dad().dance(true);
-  }
-
   public override function onCountdownStart(event:CountdownScriptEvent):Void
   {
     super.onCountdownStart(event);
@@ -84,7 +72,6 @@ class SongOne extends Song
     face.visible = false;
     face.scale.set(faceSize, faceSize);
     amt = 0;
-    setLook('');
   }
 
   public override function onGameOver(event:ScriptEvent):Void
@@ -108,10 +95,8 @@ class SongOne extends Song
     var ps = PlayState.instance;
     if (ps == null || owner != ps) return;
     var b:Int = event.beat;
-    if (b == GRIN) setLook('-grin');
     if (b == QUIET)
     {
-      setLook('');
       FlxTween.tween(dark, {alpha: 0.82}, 2);
     }
     if (b == SCARE)
@@ -123,7 +108,6 @@ class SongOne extends Song
     if (b == DROP)
     {
       face.visible = false;
-      setLook('-bruised');
       FlxTween.cancelTweensOf(dark);
       dark.alpha = 0;
       ps.camGame.shake(0.01, 0.5);

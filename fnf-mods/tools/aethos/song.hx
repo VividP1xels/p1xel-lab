@@ -40,20 +40,13 @@ function postCreate() {
 	add(face);
 }
 
-function setLook(suffix:String) {
-	dad.idleSuffix = suffix;
-	dad.dance();
-}
-
 function bump(g:Float, h:Float) {
 	camGame.zoom += g;
 	camHUD.zoom += h;
 }
 
 function beatHit(curBeat:Int) {
-	if (curBeat == GRIN) setLook("-grin");
 	if (curBeat == QUIET) {
-		setLook("");
 		FlxTween.tween(dark, {alpha: 0.82}, 2);
 	}
 	if (curBeat == SCARE) {
@@ -63,7 +56,6 @@ function beatHit(curBeat:Int) {
 	}
 	if (curBeat == DROP) {
 		face.visible = false;
-		setLook("-bruised");
 		FlxTween.cancelTweensOf(dark);
 		dark.alpha = 0;
 		camGame.shake(0.01, 0.5);

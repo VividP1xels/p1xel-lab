@@ -16,7 +16,6 @@ from multiprocessing import Pool
 from PIL import Image
 
 import build
-import jerald
 import music
 
 CNE, MOD = build.MOD, os.path.join(build.PRIV, "mobile")
@@ -64,32 +63,28 @@ def main():
                      "stage": STAGE, "noteStyle": "funkin", "ratings": {"easy": 3, "normal": 5, "hard": 7},
                      "previewStart": int(beats["grin"] * s.spb * 1000), "previewEnd": int(beats["grin"] * s.spb * 1000) + 15000},
         "generatedBy": "vslice.py", "timeChanges": [{"t": 0, "b": 0, "bpm": s.bpm, "bt": [4, 4, 4, 4]}]})
-    for e in ("png", "xml"):
-        copy(f"images/characters/{CHAR}.{e}", f"images/characters/{CHAR}.{e}")
-    copy(f"images/icons/{CHAR}.png", f"images/icons/icon-{CHAR}.png")
     copy("images/scare.png", "images/aethos-scare.png")
     copy("shaders/aethos-glitch.frag", "shaders/aethos-glitch.frag")
-    js(p("data", "characters", CHAR + ".json"), {
-        "version": "1.0.0", "name": "Wretched Jerald", "renderType": "sparrow", "assetPath": "characters/" + CHAR, "flipX": False,
-        "scale": 1.0, "singTime": 8.0, "startingAnimation": "idle", "healthIcon": {"id": CHAR},
-        "offsets": [jerald.W // 2 - jerald.FX, jerald.H - jerald.FY], "cameraOffsets": [0, 148],
-        "animations": [{"name": n, "prefix": q, "offsets": [0, 0], "frameRate": 24, "looped": False} for n, q in (
-            ("idle", "idle"), ("idle-grin", "grin"), ("idle-bruised", "bruised"),
-            ("singLEFT", "left"), ("singDOWN", "down"), ("singUP", "up"), ("singRIGHT", "right"))]})
-    for e in ("png", "xml"):
-        copy(f"images/characters/{PLAYER}.{e}", f"images/characters/{PLAYER}.{e}")
-    copy(f"images/icons/{PLAYER}.png", f"images/icons/icon-{PLAYER}.png")
-    js(p("data", "characters", PLAYER + ".json"), {
-        "version": "1.0.0", "name": "Marvin", "renderType": "sparrow", "assetPath": "characters/" + PLAYER, "flipX": True,
-        "scale": 1.0, "singTime": 8.0, "startingAnimation": "idle", "healthIcon": {"id": PLAYER, "flipX": True}, "offsets": [0, 0], "cameraOffsets": [0, 0],
-        "animations": [{"name": n, "prefix": q, "offsets": [0, 0], "frameRate": 24, "looped": False} for n, q in build.PLAYER_ANIMS]})
+    for cid, name in ((CHAR, "Wretched Jerald"), (PLAYER, "Marvin")):
+        _, anims, (fx, fy), (cx, cy), _, _ = build.CAST[cid]
+        w, h, ax, ay = json.load(open(os.path.join(build.PRIV, cid + ".json")))
+        me = cid == PLAYER
+        sx, sy = (-120, -110) if me else (150, -110)          # the stage's own camera offsets, below
+        for e in ("png", "xml"):
+            copy(f"images/characters/{cid}.{e}", f"images/characters/{cid}.{e}")
+        copy(f"images/icons/{cid}.png", f"images/icons/icon-{cid}.png")
+        js(p("data", "characters", cid + ".json"), {
+            "version": "1.0.0", "name": name, "renderType": "sparrow", "assetPath": "characters/" + cid, "flipX": me,
+            "scale": 1.0, "singTime": 8.0, "startingAnimation": "idle", "healthIcon": {"id": cid, "flipX": me},
+            "offsets": [w // 2 - ax, h - ay], "cameraOffsets": [cx - sx - (fx - ax + w // 2), cy - sy - (fy - ay + h // 2)],
+            "animations": [{"name": n, "prefix": q + "0", "offsets": [0, 0], "frameRate": 24, "looped": False} for n, q in anims]})
     for f in ("sky", "floor"):
         copy(f"images/stages/{STAGE}/{f}.png", f"images/stages/{STAGE}/{f}.png")
     prop = lambda n, y, z, sc: {"name": n, "assetPath": f"stages/{STAGE}/{n}", "position": [-660, y], "zIndex": z, "scroll": [sc, sc],
                                 "scale": [1, 1], "isPixel": False, "danceEvery": 0, "animType": "sparrow", "animations": []}
     js(p("data", "stages", STAGE + ".json"), {
         "version": "1.0.2", "name": "Red Void", "cameraZoom": .85, "props": [prop("sky", -420, 0, .4), prop("floor", 740, 10, 1)],
-        "characters": {"bf": {"position": [975, 862], "zIndex": 300, "cameraOffsets": [-120, -110]},
+        "characters": {"bf": {"position": [985, 862], "zIndex": 300, "cameraOffsets": [-120, -110]},
                        "dad": {"position": [305, 862], "zIndex": 200, "cameraOffsets": [150, -110]},
                        "gf": {"position": [640, 800], "zIndex": 100, "cameraOffsets": [0, 0]}}})
     t = Image.new("RGBA", (430, 100))

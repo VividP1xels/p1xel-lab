@@ -18,18 +18,19 @@ from scipy.ndimage import gaussian_filter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "voices")]
-import jerald  # noqa: E402
-import marvin  # noqa: E402
 import music   # noqa: E402
+import puppets  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 PRIV = os.path.join(ROOT, "aethos-private")
 MOD = os.path.join(PRIV, "codename")
 TITLE = "Test Song"        # the real name goes here
 SONG, CHAR, PLAYER, STAGE = "song-one", "wretched-jerald", "marvin", "red-void"
-PLAYER_ANIMS = (("idle", "idle"), ("singLEFT", "left"), ("singDOWN", "down"), ("singUP", "up"), ("singRIGHT", "right"),
-         ("singLEFTmiss", "miss"), ("singDOWNmiss", "miss"), ("singUPmiss", "miss"), ("singRIGHTmiss", "miss"),
-         ("firstDeath", "dead"), ("deathLoop", "dead"), ("deathConfirm", "dead"))
+SING = (("idle", "idle"), ("singLEFT", "left"), ("singDOWN", "down"), ("singUP", "up"), ("singRIGHT", "right"))
+MISS = tuple((f"sing{d}miss", "miss" + d.lower()) for d in ("LEFT", "DOWN", "UP", "RIGHT")) + tuple((d, "missdown") for d in ("firstDeath", "deathLoop", "deathConfirm"))
+# id: (puppet, animations, where the feet go, what the camera looks at, where the engine puts that side, bar colour)
+CAST = {CHAR: (puppets.JERALD, SING, (305, 862), (480, 500), (100, 100), "B0202C"),
+        PLAYER: (puppets.MARVIN, SING + MISS, (985, 862), (850, 530), (770, 100), "C8553A")}
 
 # (16th slot, length, scale degree)
 A1 = [(0, 3, 0), (3, 3, 0), (6, 2, 2), (8, 4, 4), (12, 4, 3), (16, 3, 0), (19, 3, 0), (22, 2, -1), (24, 8, -3)]
@@ -76,27 +77,19 @@ def write(path, text):
         f.write(text)
 
 
-def character():
-    jerald.build(p("images", "characters", CHAR + ".png"), p("images", "characters", CHAR + ".xml"), p("images", "icons", CHAR + ".png"))
-    x, y = 205 - jerald.FX, 762 - jerald.FY
-    an = "\n".join(f'\t<anim name="{n}" anim="{q}" x="0" y="0" fps="24" loop="false"/>' for n, q in (
-        ("idle", "idle"), ("idle-grin", "grin"), ("idle-bruised", "bruised"), ("singLEFT", "left"), ("singDOWN", "down"), ("singUP", "up"), ("singRIGHT", "right")))
-    write(p("data", "characters", CHAR + ".xml"), f"""<!DOCTYPE codename-engine-character>
-<character x="{x}" y="{y}" sprite="{CHAR}" icon="{CHAR}" color="#B0202C" holdTime="5" camx="{470 - (100 + jerald.W // 2 + 150 + x)}" camy="{480 - (jerald.H // 2 + y)}">
+def character(cid):
+    who, anims, (fx, fy), (cx, cy), (bx, by), col = CAST[cid]
+    w, h, ax, ay = puppets.build(who, p("images", "characters", cid + ".png"), p("images", "characters", cid + ".xml"), p("images", "icons", cid + ".png"))
+    x, y = fx - bx - ax, fy - by - ay
+    me = cid == PLAYER
+    extra = f' flipX="true" isPlayer="true" gameOverChar="{cid}"' if me else ""
+    an = "\n".join(f'\t<anim name="{n}" anim="{q}0" x="0" y="0" fps="24" loop="false"/>' for n, q in anims)
+    write(p("data", "characters", cid + ".xml"), f"""<!DOCTYPE codename-engine-character>
+<character x="{x}" y="{y}" sprite="{cid}" icon="{cid}" color="#{col}" holdTime="5"{extra} camx="{cx - (bx + w // 2 + (-100 if me else 150) + x)}" camy="{cy - (by + h // 2 - 100 + y)}">
 {an}
 </character>
 """)
-
-
-def player():
-    marvin.build(p("images", "characters", PLAYER + ".png"), p("images", "characters", PLAYER + ".xml"), p("images", "icons", PLAYER + ".png"))
-    x, y = 975 - 770 - marvin.W // 2, 862 - 100 - marvin.H
-    an = "\n".join(f'\t<anim name="{n}" anim="{q}" x="0" y="0" fps="24" loop="false"/>' for n, q in PLAYER_ANIMS)
-    write(p("data", "characters", PLAYER + ".xml"), f"""<!DOCTYPE codename-engine-character>
-<character x="{x}" y="{y}" sprite="{PLAYER}" flipX="true" isPlayer="true" icon="{PLAYER}" color="#8C8C8C" gameOverChar="{PLAYER}" camx="{860 - (770 + marvin.W // 2 - 100 + x)}" camy="{500 - (marvin.H // 2 + y)}">
-{an}
-</character>
-""")
+    write(os.path.join(PRIV, cid + ".json"), json.dumps([w, h, ax, ay]))        # for vslice.py
 
 
 def stage():
@@ -137,8 +130,8 @@ def main():
     keep = os.path.join(MOD, "songs", SONG, "song")
     if audio and os.path.isdir(MOD):
         shutil.rmtree(MOD)
-    character()
-    player()
+    for c in CAST:
+        character(c)
     stage()
     s = song()
     b = {x["kind"]: x["start"] * 4 for x in s.sections}
