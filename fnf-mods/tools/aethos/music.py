@@ -387,6 +387,8 @@ def voice(m, dur, kind, idx):
     dur = max(dur, 0.08)
     if kind == "bf":
         return chromatic.sing(m, BF_VOWELS[idx % len(BF_VOWELS)], dur, "bf", SR) * 1.6
+    if kind == "marvin":      # placeholder: a low, plain voice
+        return chromatic.sing(m - 12, BF_VOWELS[idx % len(BF_VOWELS)], dur, "bf", SR) * 1.6
     vow = SHADOW_VOWELS[idx % len(SHADOW_VOWELS)]
     if kind == "shadow":
         return chromatic.sing(m - 12, vow, dur, "shadow", SR) * 1.6

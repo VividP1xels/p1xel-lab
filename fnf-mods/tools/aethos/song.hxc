@@ -1,4 +1,4 @@
-// Wretched: he starts out smug, grins, goes quiet, then stops pretending.
+// Song one: Jerald starts out smug, grins, goes quiet, then stops pretending.
 import flixel.FlxCamera;
 import flixel.FlxG;
 import flixel.FlxSprite;
@@ -12,7 +12,7 @@ import funkin.play.song.Song;
 import openfl.filters.ShaderFilter;
 import openfl.utils.Assets;
 
-class WretchedSong extends Song
+class SongOne extends Song
 {
   var GRIN:Int = __GRIN__;
   var QUIET:Int = __QUIET__;
@@ -32,7 +32,7 @@ class WretchedSong extends Song
 
   function new()
   {
-    super('wretched');
+    super('song-one');
   }
 
   function dad():Dynamic

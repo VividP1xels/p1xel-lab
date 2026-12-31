@@ -19,12 +19,17 @@ from scipy.ndimage import gaussian_filter
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "voices")]
 import jerald  # noqa: E402
+import marvin  # noqa: E402
 import music   # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 PRIV = os.path.join(ROOT, "aethos-private")
 MOD = os.path.join(PRIV, "codename")
-SONG, CHAR, STAGE = "wretched", "wretched-jerald", "red-void"
+TITLE = "Test Song"        # the real name goes here
+SONG, CHAR, PLAYER, STAGE = "song-one", "wretched-jerald", "marvin", "red-void"
+PLAYER_ANIMS = (("idle", "idle"), ("singLEFT", "left"), ("singDOWN", "down"), ("singUP", "up"), ("singRIGHT", "right"),
+         ("singLEFTmiss", "miss"), ("singDOWNmiss", "miss"), ("singUPmiss", "miss"), ("singRIGHTmiss", "miss"),
+         ("firstDeath", "dead"), ("deathLoop", "dead"), ("deathConfirm", "dead"))
 
 # (16th slot, length, scale degree)
 A1 = [(0, 3, 0), (3, 3, 0), (6, 2, 2), (8, 4, 4), (12, 4, 3), (16, 3, 0), (19, 3, 0), (22, 2, -1), (24, 8, -3)]
@@ -44,7 +49,8 @@ F2 = [(0, 2, 0), (2, 2, 0), (4, 1, 2), (5, 1, 4), (6, 2, 5), (8, 2, 7), (10, 2, 
 
 
 def song():
-    s = music.Song("Wretched", SONG, 144, 5, 65, seed=9, opp_voice="shadow", dist=True)
+    s = music.Song(TITLE, SONG, 144, 5, 65, seed=9, opp_voice="shadow", dist=True)
+    s.voices["bf"] = "marvin"
     s.section("intro", 4, ["i", "II"], 0, drums="heart", drone=True, tick=True, pad=False, sfx=[(2, 0, "creak", -.7)])
     v = s.section("verse", 16, ["i", "i", "VI", "V"], 1, drums="groove", bass="pluck", drone=True)
     s.trade(v["start"], [A1, A2, A3, A4])
@@ -52,7 +58,7 @@ def song():
     s.trade(c["start"], [G1, G2, G3, G4, G2, G1, G4, G3], each_bars=1)
     b = s.section("quiet", 9, ["i", "II"], 0, drums="none", drone=True, tick=True, pad=False, sfx=[(1, 0, "whisper", .5), (5, 0, "knock", -.7)])
     s.trade(b["start"], [S1, S2])                       # its last bar is the scare
-    d = s.section("wretched", 24, ["i", "VI", "iv", "V"], 3, drums="drop", bass="drive", arp=True, stabs=True, impact=True)
+    d = s.section("drop", 24, ["i", "VI", "iv", "V"], 3, drums="drop", bass="drive", arp=True, stabs=True, impact=True)
     s.trade(d["start"], [F1, F2, F1, A3])
     s.duet(d["start"] + 16, [F2, F1, A4, F2])
     s.section("outro", 3, ["i"], 0, drums="none", drone=True, tapestop=1.4)
@@ -77,6 +83,17 @@ def character():
         ("idle", "idle"), ("idle-grin", "grin"), ("idle-bruised", "bruised"), ("singLEFT", "left"), ("singDOWN", "down"), ("singUP", "up"), ("singRIGHT", "right")))
     write(p("data", "characters", CHAR + ".xml"), f"""<!DOCTYPE codename-engine-character>
 <character x="{x}" y="{y}" sprite="{CHAR}" icon="{CHAR}" color="#B0202C" holdTime="5" camx="{470 - (100 + jerald.W // 2 + 150 + x)}" camy="{480 - (jerald.H // 2 + y)}">
+{an}
+</character>
+""")
+
+
+def player():
+    marvin.build(p("images", "characters", PLAYER + ".png"), p("images", "characters", PLAYER + ".xml"), p("images", "icons", PLAYER + ".png"))
+    x, y = 975 - 770 - marvin.W // 2, 862 - 100 - marvin.H
+    an = "\n".join(f'\t<anim name="{n}" anim="{q}" x="0" y="0" fps="24" loop="false"/>' for n, q in PLAYER_ANIMS)
+    write(p("data", "characters", PLAYER + ".xml"), f"""<!DOCTYPE codename-engine-character>
+<character x="{x}" y="{y}" sprite="{PLAYER}" flipX="true" isPlayer="true" icon="{PLAYER}" color="#8C8C8C" gameOverChar="{PLAYER}" camx="{860 - (770 + marvin.W // 2 - 100 + x)}" camy="{500 - (marvin.H // 2 + y)}">
 {an}
 </character>
 """)
@@ -112,7 +129,7 @@ def stage():
 """)
 
 
-SCRIPT = open(os.path.join(HERE, "wretched.hx"), encoding="utf-8").read()
+SCRIPT = open(os.path.join(HERE, "song.hx"), encoding="utf-8").read()
 
 
 def main():
@@ -121,6 +138,7 @@ def main():
     if audio and os.path.isdir(MOD):
         shutil.rmtree(MOD)
     character()
+    player()
     stage()
     s = song()
     b = {x["kind"]: x["start"] * 4 for x in s.sections}
@@ -129,14 +147,15 @@ def main():
     for d, v in (("easy", 1.8), ("normal", 2.3), ("hard", 2.8)):
         c = music.build_chart(s, d, v, CHAR, STAGE)
         c["strumLines"] = c["strumLines"][:2]
+        c["strumLines"][1]["characters"] = [PLAYER]
         write(p("songs", SONG, "charts", d + ".json"), json.dumps(c, indent="\t"))
         print(d, "player notes", len(c["strumLines"][1]["notes"]))
-    write(p("songs", SONG, "scripts", "wretched.hx"), SCRIPT.replace("__GRIN__", str(b["grin"])).replace("__QUIET__", str(b["quiet"]))
-          .replace("__SCARE__", str(b["wretched"] - 4)).replace("__DROP__", str(b["wretched"])).replace("__OUTRO__", str(b["outro"])))
+    write(p("songs", SONG, "scripts", "song.hx"), SCRIPT.replace("__GRIN__", str(b["grin"])).replace("__QUIET__", str(b["quiet"]))
+          .replace("__SCARE__", str(b["drop"] - 4)).replace("__DROP__", str(b["drop"])).replace("__OUTRO__", str(b["outro"])))
     if audio or not os.path.isdir(keep):
         inst = s.render_inst()
-        i = int(s.tbar(b["wretched"] // 4 - 1) * music.SR)
-        inst[i:int(s.tbar(b["wretched"] // 4) * music.SR)] *= .15       # silence, then the scare
+        i = int(s.tbar(b["drop"] // 4 - 1) * music.SR)
+        inst[i:int(s.tbar(b["drop"] // 4) * music.SR)] *= .15       # silence, then the scare
         hit = music.thunk()
         inst[i:i + len(hit)] += hit[: len(inst) - i] * .9
         music.save_ogg(inst, p("songs", SONG, "song", "Inst.ogg"))
@@ -144,7 +163,7 @@ def main():
     im = Image.open(os.path.join(PRIV, "art", "4.webp")).convert("RGB")
     im.crop((0, 240, 1200, 915)).resize((1280, 720), Image.LANCZOS).save(p("images", "scare.png"), optimize=True)
     write(p("shaders", "aethos-glitch.frag"), open(os.path.join(HERE, "aethos-glitch.frag")).read())
-    write(p("data", "weeks", "weeks", "aethos.xml"), '<!DOCTYPE codename-engine-week>\n<week name="WRETCHED JERALD" chars=",bf," sprite="week1" bgColor="#3A0A12">\n\t<song>wretched</song>\n</week>\n')
+    write(p("data", "weeks", "weeks", "aethos.xml"), '<!DOCTYPE codename-engine-week>\n<week name="WRETCHED JERALD" chars=",," sprite="week1" bgColor="#3A0A12">\n\t<song>' + SONG + '</song>\n</week>\n')
     write(p("data", "config", "modpack.ini"), '[Common]\nNAME="Aethos (working title)"\nDESCRIPTION="Test build: one song, placeholder music and stage."\nAUTHOR=""\nVERSION="0.1.0"\nAPI_VERSION=3\n\n[Flags]\nDISABLE_WARNING_SCREEN=true\nDISABLE_LANGUAGES=true\n')
     out = os.path.join(PRIV, "Aethos-Test-Codename.zip")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:

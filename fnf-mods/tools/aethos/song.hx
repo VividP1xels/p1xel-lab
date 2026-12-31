@@ -1,4 +1,4 @@
-// Wretched: he starts out smug, grins, goes quiet, then stops pretending.
+// Song one: Jerald starts out smug, grins, goes quiet, then stops pretending.
 import flixel.FlxCamera;
 import flixel.FlxSprite;
 import flixel.tweens.FlxTween;

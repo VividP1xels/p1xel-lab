@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Official FNF app (V-Slice, API 0.8.x; Android, iOS, PC) version of the Codename
-build made by build.py. Output: fnf-mods/aethos-private/Aethos-Test-App-*.zip,
-one per app version; unzip and put the folder in the game's mods folder.
+build made by build.py. Output: fnf-mods/aethos-private/Aethos-Test-App.zip;
+unzip and put the folder in the game's mods folder.
 
 Run:  python3 fnf-mods/tools/aethos/vslice.py [--no-audio]
 """
@@ -20,7 +20,7 @@ import jerald
 import music
 
 CNE, MOD = build.MOD, os.path.join(build.PRIV, "mobile")
-SONG, CHAR, STAGE = build.SONG, build.CHAR, build.STAGE
+SONG, CHAR, PLAYER, STAGE = build.SONG, build.CHAR, build.PLAYER, build.STAGE
 
 
 def p(*a):
@@ -38,7 +38,7 @@ def copy(a, b):
 
 
 def sing(who):
-    music.save_ogg(build.song().render_voices(who), p("songs", SONG, f"Voices-{'bf' if who == 'bf' else CHAR}.ogg"), .85)
+    music.save_ogg(build.song().render_voices(who), p("songs", SONG, f"Voices-{PLAYER if who == 'bf' else CHAR}.ogg"), .85)
 
 
 def main():
@@ -60,7 +60,7 @@ def main():
     js(p("data", "songs", SONG, f"{SONG}-metadata.json"), {
         "version": "2.2.4", "songName": s.title, "artist": "Placeholder", "charter": "Placeholder", "offsets": {},
         "playData": {"songVariations": [], "difficulties": ["easy", "normal", "hard"],
-                     "characters": {"player": "bf", "girlfriend": "", "opponent": CHAR, "playerVocals": ["bf"], "opponentVocals": [CHAR]},
+                     "characters": {"player": PLAYER, "girlfriend": "", "opponent": CHAR, "playerVocals": [PLAYER], "opponentVocals": [CHAR]},
                      "stage": STAGE, "noteStyle": "funkin", "ratings": {"easy": 3, "normal": 5, "hard": 7},
                      "previewStart": int(beats["grin"] * s.spb * 1000), "previewEnd": int(beats["grin"] * s.spb * 1000) + 15000},
         "generatedBy": "vslice.py", "timeChanges": [{"t": 0, "b": 0, "bpm": s.bpm, "bt": [4, 4, 4, 4]}]})
@@ -76,6 +76,13 @@ def main():
         "animations": [{"name": n, "prefix": q, "offsets": [0, 0], "frameRate": 24, "looped": False} for n, q in (
             ("idle", "idle"), ("idle-grin", "grin"), ("idle-bruised", "bruised"),
             ("singLEFT", "left"), ("singDOWN", "down"), ("singUP", "up"), ("singRIGHT", "right"))]})
+    for e in ("png", "xml"):
+        copy(f"images/characters/{PLAYER}.{e}", f"images/characters/{PLAYER}.{e}")
+    copy(f"images/icons/{PLAYER}.png", f"images/icons/icon-{PLAYER}.png")
+    js(p("data", "characters", PLAYER + ".json"), {
+        "version": "1.0.0", "name": "Marvin", "renderType": "sparrow", "assetPath": "characters/" + PLAYER, "flipX": True,
+        "scale": 1.0, "singTime": 8.0, "startingAnimation": "idle", "healthIcon": {"id": PLAYER, "flipX": True}, "offsets": [0, 0], "cameraOffsets": [0, 0],
+        "animations": [{"name": n, "prefix": q, "offsets": [0, 0], "frameRate": 24, "looped": False} for n, q in build.PLAYER_ANIMS]})
     for f in ("sky", "floor"):
         copy(f"images/stages/{STAGE}/{f}.png", f"images/stages/{STAGE}/{f}.png")
     prop = lambda n, y, z, sc: {"name": n, "assetPath": f"stages/{STAGE}/{n}", "position": [-660, y], "zIndex": z, "scroll": [sc, sc],
@@ -88,22 +95,21 @@ def main():
     t = Image.new("RGBA", (430, 100))
     from PIL import ImageDraw, ImageFont
     f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 66)
-    ImageDraw.Draw(t).text((215, 50), "WRETCHED", font=f, fill="#fff", anchor="mm")
+    ImageDraw.Draw(t).text((215, 50), "WEEK 1", font=f, fill="#fff", anchor="mm")
     t.save(p("images", "storymenu", "titles", "aethos.png"))
     js(p("data", "levels", "aethos.json"), {"version": "1.0.0", "name": "WRETCHED JERALD", "titleAsset": "storymenu/titles/aethos",
                                             "props": [], "background": "#3A0A12", "visible": True, "songs": [SONG]})
-    hx = open(os.path.join(build.HERE, "wretched.hxc"), encoding="utf-8").read()
-    for k, v in (("GRIN", beats["grin"]), ("QUIET", beats["quiet"]), ("SCARE", beats["wretched"] - 4), ("DROP", beats["wretched"]), ("OUTRO", beats["outro"])):
+    hx = open(os.path.join(build.HERE, "song.hxc"), encoding="utf-8").read()
+    for k, v in (("GRIN", beats["grin"]), ("QUIET", beats["quiet"]), ("SCARE", beats["drop"] - 4), ("DROP", beats["drop"]), ("OUTRO", beats["outro"])):
         hx = hx.replace(f"__{k}__", str(v))
     assert not re.search(r"__[A-Z]+__", hx)
-    build.write(p("scripts", "songs", "wretched.hxc"), hx)
+    build.write(p("scripts", "songs", SONG + ".hxc"), hx)
     Image.open(p("images", "icons", f"icon-{CHAR}.png")).crop((0, 0, 150, 150)).save(p("_polymod_icon.png"))
     js(p("_polymod_meta.json"), {"title": "Aethos (working title)", "description": "Test build: one song, placeholder music and stage.",
                                  "contributors": [{"name": "Aethos team"}], "api_version": "0.8.0", "mod_version": "0.1.0", "license": "All rights reserved"})
-    # The game refuses mods whose api_version isn't for its own version, so make one per
-    # app version. Unzip before installing: the folder goes in mods/.
+    # The game refuses mods whose api_version isn't for its own version (0.8 here). Unzip before installing: the folder goes in mods/.
     meta = json.load(open(p("_polymod_meta.json")))
-    for tag, api in (("App-0.8", "0.8.0"), ("App-0.7", "0.7.0")):
+    for tag, api in (("App", "0.8.0"),):
         out = os.path.join(build.PRIV, f"Aethos-Test-{tag}.zip")
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
             for base, _, fs in os.walk(MOD):
