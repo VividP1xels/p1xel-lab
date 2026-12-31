@@ -100,8 +100,9 @@ def main():
     assert not re.search(r"__[A-Z]+__", hx)
     build.write(p("scripts", "songs", SONG + ".hxc"), hx)
     Image.open(p("images", "icons", f"icon-{CHAR}.png")).crop((0, 0, 150, 150)).save(p("_polymod_icon.png"))
-    js(p("_polymod_meta.json"), {"title": "Aethos (working title)", "description": "Test build: one song, placeholder music and stage.",
-                                 "contributors": [{"name": "Aethos team"}], "api_version": "0.8.0", "mod_version": "0.1.0", "license": "All rights reserved"})
+    js(p("_polymod_meta.json"), {"title": "Aethos (working title)", "description": "Test build: one song, placeholder music and stage. " + build.CREDIT,
+                                 "contributors": [{"name": "Aethos team"}, {"name": "Credits to whoever made this", "role": "Puppet sprites"}], "api_version": "0.8.0", "mod_version": "0.1.0", "license": "All rights reserved"})
+    copy("CREDITS.txt", "CREDITS.txt")
     # The game refuses mods whose api_version isn't for its own version (0.8 here). Unzip before installing: the folder goes in mods/.
     meta = json.load(open(p("_polymod_meta.json")))
     for tag, api in (("App", "0.8.0"),):

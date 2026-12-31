@@ -24,6 +24,7 @@ import puppets  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(HERE))
 PRIV = os.path.join(ROOT, "aethos-private")
 MOD = os.path.join(PRIV, "codename")
+CREDIT = "Puppet sprites: credits to whoever made this"        # swap in the artist's name once known
 TITLE = "Test Song"        # the real name goes here
 SONG, CHAR, PLAYER, STAGE = "song-one", "wretched-jerald", "marvin", "red-void"
 SING = (("idle", "idle"), ("singLEFT", "left"), ("singDOWN", "down"), ("singUP", "up"), ("singRIGHT", "right"))
@@ -157,7 +158,8 @@ def main():
     im.crop((0, 240, 1200, 915)).resize((1280, 720), Image.LANCZOS).save(p("images", "scare.png"), optimize=True)
     write(p("shaders", "aethos-glitch.frag"), open(os.path.join(HERE, "aethos-glitch.frag")).read())
     write(p("data", "weeks", "weeks", "aethos.xml"), '<!DOCTYPE codename-engine-week>\n<week name="WRETCHED JERALD" chars=",," sprite="week1" bgColor="#3A0A12">\n\t<song>' + SONG + '</song>\n</week>\n')
-    write(p("data", "config", "modpack.ini"), '[Common]\nNAME="Aethos (working title)"\nDESCRIPTION="Test build: one song, placeholder music and stage."\nAUTHOR=""\nVERSION="0.1.0"\nAPI_VERSION=3\n\n[Flags]\nDISABLE_WARNING_SCREEN=true\nDISABLE_LANGUAGES=true\n')
+    write(p("data", "config", "modpack.ini"), '[Common]\nNAME="Aethos (working title)"\nDESCRIPTION="Test build: one song, placeholder music and stage. ' + CREDIT + '"\nAUTHOR=""\nVERSION="0.1.0"\nAPI_VERSION=3\n\n[Flags]\nDISABLE_WARNING_SCREEN=true\nDISABLE_LANGUAGES=true\n')
+    write(p("CREDITS.txt"), CREDIT + "\n")
     out = os.path.join(PRIV, "Aethos-Test-Codename.zip")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for base, _, fs in os.walk(MOD):
