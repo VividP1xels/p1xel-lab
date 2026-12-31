@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Chromatic scales for Sleepless: BF and Shadow BF.
+"""Chromatic scales: BF and Shadow BF.
 
 The voices come from voicebank.py: vowels from a real recorded voice
 (MBROLA), re-sung at every pitch with the WORLD vocoder and shaped into
@@ -12,7 +12,7 @@ Each pack has:
   - "Single notes": every note of every vowel as its own FLAC, with .sfz maps.
 All audio is 48 kHz, 24-bit.
 
-Run:  python3 fnf-mods/tools/sleepless/chromatic.py [shadow|bf]
+Run:  python3 fnf-mods/tools/voices/chromatic.py [shadow|bf]
 Out:  fnf-mods/<Name>-Chromatic/, <Name>-Chromatic.zip and <Name>-Chromatic-Slicex.zip
 """
 import os

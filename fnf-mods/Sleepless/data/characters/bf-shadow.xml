@@ -1,9 +1,0 @@
-<!DOCTYPE codename-engine-character>
-<character x="335" y="-118" sprite="bf-shadow" flipX="true" isPlayer="true" icon="bf-shadow" color="#1E1A2E" camx="-695" camy="148">
-	<anim name="idle" anim="BF idle dance" x="0" y="0" fps="24" loop="false"/>
-	<anim name="singUP" anim="BF NOTE UP0" x="0" y="0" fps="24" loop="false"/>
-	<anim name="singLEFT" anim="BF NOTE LEFT0" x="0" y="0" fps="24" loop="false"/>
-	<anim name="singRIGHT" anim="BF NOTE RIGHT0" x="0" y="0" fps="24" loop="false"/>
-	<anim name="singDOWN" anim="BF NOTE DOWN0" x="0" y="0" fps="24" loop="false"/>
-	<anim name="swing" anim="BF swing" x="0" y="0" fps="18" loop="false"/>
-</character>
