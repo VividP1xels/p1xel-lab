@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Official FNF app (V-Slice, API 0.8.x; Android, iOS, PC) version of the Codename
-build made by build.py. Output: fnf-mods/aethos-private/Aethos-Test-Mobile.zip,
-which the game loads as-is from its mods folder.
+build made by build.py. Output: fnf-mods/aethos-private/Aethos-Test-App-*.zip,
+one per app version; unzip and put the folder in the game's mods folder.
 
 Run:  python3 fnf-mods/tools/aethos/vslice.py [--no-audio]
 """
@@ -100,13 +100,18 @@ def main():
     Image.open(p("images", "icons", f"icon-{CHAR}.png")).crop((0, 0, 150, 150)).save(p("_polymod_icon.png"))
     js(p("_polymod_meta.json"), {"title": "Aethos (working title)", "description": "Test build: one song, placeholder music and stage.",
                                  "contributors": [{"name": "Aethos team"}], "api_version": "0.8.0", "mod_version": "0.1.0", "license": "All rights reserved"})
-    out = os.path.join(build.PRIV, "Aethos-Test-Mobile.zip")
-    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-        for base, _, fs in os.walk(MOD):
-            for n in sorted(fs):
-                z.write(os.path.join(base, n), os.path.relpath(os.path.join(base, n), MOD))
-    print(out, os.path.getsize(out) // 1024, "KB")
-
+    # The game refuses mods whose api_version isn't for its own version, so make one per
+    # app version. Unzip before installing: the folder goes in mods/.
+    meta = json.load(open(p("_polymod_meta.json")))
+    for tag, api in (("App-0.8", "0.8.0"), ("App-0.7", "0.7.0")):
+        out = os.path.join(build.PRIV, f"Aethos-Test-{tag}.zip")
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+            for base, _, fs in os.walk(MOD):
+                for n in sorted(fs):
+                    if n != "_polymod_meta.json":
+                        z.write(os.path.join(base, n), os.path.relpath(os.path.join(base, n), MOD))
+            z.writestr("_polymod_meta.json", json.dumps({**meta, "api_version": api}, indent=2))
+        print(os.path.basename(out), os.path.getsize(out) // 1024, "KB")
 
 if __name__ == "__main__":
     main()
