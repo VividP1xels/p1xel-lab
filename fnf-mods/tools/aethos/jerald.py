@@ -1,5 +1,5 @@
 """Wretched Jerald: the artist's own poses, only cleaned of stray specks, lined up
-by the shoes and given a squash-and-settle. The drawings themselves are not redrawn."""
+by the shoes, one still drawing per pose. The drawings themselves are not redrawn."""
 import os
 import numpy as np
 from PIL import Image
@@ -22,11 +22,7 @@ def place(p,sx=1,sy=1):
     c=Image.new("RGBA",(W,H)); c.alpha_composite(im.resize((w,h),Image.BICUBIC),(round(FX-mid*sx),FY-h)); return c
 def frames():
     P={k:load(n) for k,n in dict(idle=9,left=15,down=20,up=19,right=18,bruised=12,grin=17).items()}
-    A={}
-    for k in ("idle","bruised","grin"): A[k]=[place(P[k],1+s,1-s) for s in (.035,.02,.005,-.008,-.012,-.008,0)]
-    for k in ("left","down","up","right"):
-        s0=-1 if k=="up" else 1
-        A[k]=[place(P[k],1+s0*s,1-s0*s) for s in (.05,-.03,.012,-.005,0)]
+    A={k:[place(P[k])] for k in ('idle','bruised','grin','left','down','up','right')}   # one still drawing per pose: no bounce
     return A,P
 def build(png,xml,icon):
     A,P=frames(); fr=[(f"{k}{i:04d}",im) for k,v in A.items() for i,im in enumerate(v)]
