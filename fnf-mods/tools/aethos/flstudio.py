@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Exports the song for FL Studio (project + sounds) and FL Studio Mobile (stems + MIDI).
+"""Exports the song for FL Studio (project + sounds).
 
 Run:  python3 fnf-mods/tools/aethos/flstudio.py [--project-only]
-Out: aethos-private/Test-Song-FL-Studio.zip and Test-Song-FL-Mobile.zip
+Out: aethos-private/Test-Song-FL-Studio.zip
 """
 import os
 import shutil
@@ -75,7 +75,7 @@ def main():
     for name, label in (("jeffy", "Jeffy"), ("marvin", "Marvin")):
         src = next(f for f in os.listdir(T.VOICES) if f.endswith(T.BANKS[name][0]))
         shutil.copy(os.path.join(T.VOICES, src), os.path.join(OUT, "Chromatics", src.split("-", 1)[1]))
-    for tag, skip in (("FL-Studio", ()), ("FL-Mobile", ("one note", ".flp", ".dwp"))):
+    for tag, skip in (("FL-Studio", ()),):                         # FL Mobile's kit: flmobile.py
         z = os.path.join(PRIV, f"Test-Song-{tag}.zip")
         with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as q:
             for base, _, fs in os.walk(OUT):
