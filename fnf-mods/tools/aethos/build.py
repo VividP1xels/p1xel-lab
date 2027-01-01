@@ -2,7 +2,7 @@
 """Codename Engine build of the Aethos horror mod: one test song so far.
 
 Artists' drawings are read from fnf-mods/aethos-private/art (kept out of git) and
-everything built goes to fnf-mods/aethos-private/. Stage and music are placeholders.
+everything built goes to fnf-mods/aethos-private/.
 
 Run:  python3 fnf-mods/tools/aethos/build.py [--no-audio]
 """
@@ -14,57 +14,32 @@ import zipfile
 
 import numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "voices")]
 import music   # noqa: E402
+import track   # noqa: E402
 import puppets  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 PRIV = os.path.join(ROOT, "aethos-private")
 MOD = os.path.join(PRIV, "codename")
 CREDIT = "Puppet sprites: credits to whoever made this"        # swap in the artist's name once known
+CREDITS = CREDIT + """
+Jeffy voice chromatic: Carrmay
+Marvin voice chromatics: the SML Movie Resurgence DWP pack (no FX) and the Endless Aethos V2 DWP pack (ending)
+Inspired by Endless Aethos and Infinite Irida
+Room furniture: free CC0 models from mint.gg (side table by James Ray Cock and shelf by Ulan Cabanilla, Poly Haven)
+Instruments: MuseScore General soundfont (MIT licence)
+"""
 TITLE = "Test Song"        # the real name goes here
-SONG, CHAR, PLAYER, STAGE = "song-one", "wretched-jerald", "marvin", "red-void"
+SONG, CHAR, PLAYER, STAGE = "song-one", "wretched-jerald", "marvin", "sml-house"
 SING = (("idle", "idle"), ("singLEFT", "left"), ("singDOWN", "down"), ("singUP", "up"), ("singRIGHT", "right"))
 MISS = tuple((f"sing{d}miss", "miss" + d.lower()) for d in ("LEFT", "DOWN", "UP", "RIGHT")) + tuple((d, "missdown") for d in ("firstDeath", "deathLoop", "deathConfirm"))
 # id: (puppet, animations, where the feet go, what the camera looks at, where the engine puts that side, bar colour)
+SHADOWS = (("shadow-dad", 65, 824), ("shadow-bf", 775, 828))
 CAST = {CHAR: (puppets.JERALD, SING, (305, 862), (480, 500), (100, 100), "B0202C"),
         PLAYER: (puppets.MARVIN, SING + MISS, (985, 862), (850, 530), (770, 100), "C8553A")}
-
-# (16th slot, length, scale degree)
-A1 = [(0, 3, 0), (3, 3, 0), (6, 2, 2), (8, 4, 4), (12, 4, 3), (16, 3, 0), (19, 3, 0), (22, 2, -1), (24, 8, -3)]
-A2 = [(0, 2, 4), (2, 2, 4), (4, 2, 5), (6, 2, 4), (8, 4, 2), (12, 4, 0), (16, 3, 4), (19, 3, 3), (22, 2, 2), (24, 8, 0)]
-A3 = [(0, 3, 7), (3, 3, 5), (6, 2, 4), (8, 2, 5), (10, 2, 4), (12, 4, 2), (16, 2, 3), (18, 2, 2), (20, 4, -1), (24, 8, 0)]
-A4 = [(0, 6, 4), (6, 2, 5), (8, 6, 7), (14, 2, 5), (16, 4, 4), (20, 4, 2), (24, 4, 3), (28, 4, -1)]
-G1 = [(0, 2, 7), (2, 1, 7), (3, 1, 5), (4, 2, 4), (6, 2, 5), (8, 3, 7), (11, 3, 8), (14, 2, 7)]
-G2 = [(0, 2, 4), (2, 2, 5), (4, 3, 7), (7, 1, 5), (8, 2, 4), (10, 2, 2), (12, 4, 0)]
-G3 = [(0, 1, 0), (1, 1, 2), (2, 2, 4), (4, 1, 5), (5, 1, 4), (6, 2, 2), (8, 4, 7), (12, 4, 4)]
-G4 = [(0, 3, 8), (3, 3, 7), (6, 2, 5), (8, 2, 4), (10, 2, 5), (12, 4, 7)]
-S1 = [(0, 8, 0), (8, 8, -1), (16, 16, -3)]
-S2 = [(0, 8, 4), (8, 8, 5), (16, 12, 4), (28, 4, 2)]
-F1 = [(0, 1, 7), (1, 1, 5), (2, 2, 4), (4, 1, 7), (5, 1, 5), (6, 2, 4), (8, 2, 5), (10, 1, 4), (11, 1, 2), (12, 4, 0),
-      (16, 2, 4), (18, 1, 5), (19, 1, 7), (20, 2, 8), (22, 2, 7), (24, 3, 5), (27, 3, 4), (30, 2, 2)]
-F2 = [(0, 2, 0), (2, 2, 0), (4, 1, 2), (5, 1, 4), (6, 2, 5), (8, 2, 7), (10, 2, 5), (12, 1, 4), (13, 1, 5), (14, 2, 4),
-      (16, 2, 9), (18, 2, 7), (20, 1, 5), (21, 1, 4), (22, 2, 2), (24, 8, 0)]
-
-
-def song():
-    s = music.Song(TITLE, SONG, 144, 5, 65, seed=9, opp_voice="shadow", dist=True)
-    s.voices["bf"] = "marvin"
-    s.section("intro", 4, ["i", "II"], 0, drums="heart", drone=True, tick=True, pad=False, sfx=[(2, 0, "creak", -.7)])
-    v = s.section("verse", 16, ["i", "i", "VI", "V"], 1, drums="groove", bass="pluck", drone=True)
-    s.trade(v["start"], [A1, A2, A3, A4])
-    c = s.section("grin", 16, ["i", "VI", "iv", "V"], 2, drums="groove", bass="drive", arp=True, riser=1, roll=True)
-    s.trade(c["start"], [G1, G2, G3, G4, G2, G1, G4, G3], each_bars=1)
-    b = s.section("quiet", 9, ["i", "II"], 0, drums="none", drone=True, tick=True, pad=False, sfx=[(1, 0, "whisper", .5), (5, 0, "knock", -.7)])
-    s.trade(b["start"], [S1, S2])                       # its last bar is the scare
-    d = s.section("drop", 24, ["i", "VI", "iv", "V"], 3, drums="drop", bass="drive", arp=True, stabs=True, impact=True)
-    s.trade(d["start"], [F1, F2, F1, A3])
-    s.duet(d["start"] + 16, [F2, F1, A4, F2])
-    s.section("outro", 3, ["i"], 0, drums="none", drone=True, tapestop=1.4)
-    return s
 
 
 def p(*a):
@@ -84,7 +59,7 @@ def character(cid):
     x, y = fx - bx - ax, fy - by - ay
     me = cid == PLAYER
     extra = f' flipX="true" isPlayer="true" gameOverChar="{cid}"' if me else ""
-    an = "\n".join(f'\t<anim name="{n}" anim="{q}0" x="0" y="0" fps="24" loop="false"/>' for n, q in anims)
+    an = "\n".join(f'\t<anim name="{n}" anim="{q}0" x="0" y="0" fps="12" loop="false"/>' for n, q in anims)
     write(p("data", "characters", cid + ".xml"), f"""<!DOCTYPE codename-engine-character>
 <character x="{x}" y="{y}" sprite="{cid}" icon="{cid}" color="#{col}" holdTime="5"{extra} camx="{cx - (bx + w // 2 + (-100 if me else 150) + x)}" camy="{cy - (by + h // 2 - 100 + y)}">
 {an}
@@ -94,29 +69,19 @@ def character(cid):
 
 
 def stage():
-    """Placeholder: red storm and a bare floor. Swap in the artist's background."""
-    rng = np.random.default_rng(3)
-    w, h = 2600, 1500
-    n = np.zeros((h, w))
-    for k, amp in ((9, 1), (18, .55), (40, .3), (90, .16)):
-        n += amp * np.asarray(Image.fromarray(rng.random((k, k * 2)).astype(np.float32)).resize((w, h), Image.BICUBIC))
-    n = (n - n.min()) / np.ptp(n)
-    r = np.clip(1 - np.abs(n - .5) * 5.2, 0, 1) ** 1.7 * .8 + n * .22
-    yy = np.linspace(0, 1, h)[:, None]
-    sky = np.dstack([18 + 190 * r * (1.05 - yy * .75), 4 + 30 * r ** 2, 8 + 34 * r ** 2])
-    Image.fromarray(sky.clip(0, 255).astype(np.uint8)).save(p("images", "stages", STAGE, "sky.png"), optimize=True)
-    g = np.zeros((520, w, 4))
-    y = np.linspace(0, 1, 520)[:, None]
-    crack = gaussian_filter(rng.random((520, w)), (1, 14))
-    crack = (crack - crack.min()) / np.ptp(crack)
-    lit = np.exp(-((np.arange(w) - w / 2) / 760.) ** 2)[None] * (1 - y * .7)
-    g[..., 0], g[..., 1], g[..., 2] = 16 + 84 * lit * (.6 + .7 * crack), 6 + 16 * lit * crack, 10 + 20 * lit * crack
-    g[..., 3] = 255 * np.clip(y * 9, 0, 1)
-    Image.fromarray(g.clip(0, 255).astype(np.uint8), "RGBA").save(p("images", "stages", STAGE, "floor.png"), optimize=True)
+    """The SML House living room, rendered by room.py into aethos-private/room: lamp light and red."""
+    for look, name in (("night", "room"), ("red", "room-red")):
+        im = Image.open(os.path.join(PRIV, "room", look + ".png")).convert("RGB").resize((2600, 1500), Image.LANCZOS)
+        im.save(p("images", "stages", STAGE, name + ".png"), optimize=True)
+    y, x = np.mgrid[-1:1:60j, -1:1:400j]                          # soft shadow under each puppet
+    a = np.clip(1 - np.hypot(x, y), 0, 1) ** 1.3 * 215
+    Image.fromarray(np.dstack([np.zeros((60, 400, 3)), a]).astype(np.uint8), "RGBA").save(p("images", "stages", STAGE, "shadow.png"))
+    sh = "\n".join(f'\t<sprite name="{n}" x="{x}" y="{y}" sprite="shadow"/>' for n, x, y in SHADOWS)
     write(p("data", "stages", STAGE + ".xml"), f"""<!DOCTYPE codename-engine-stage>
 <stage zoom="0.85" name="{STAGE}" folder="stages/{STAGE}/" startCamPosX="640" startCamPosY="450">
-	<sprite name="sky" x="-660" y="-420" sprite="sky" scroll="0.4"/>
-	<sprite name="floor" x="-660" y="740" sprite="floor" scroll="1"/>
+	<sprite name="room" x="-660" y="-420" sprite="room"/>
+	<sprite name="room-red" x="-660" y="-420" sprite="room-red"/>
+{sh}
 	<dad/>
 	<boyfriend/>
 </stage>
@@ -134,32 +99,30 @@ def main():
     for c in CAST:
         character(c)
     stage()
-    s = song()
+    s = track.make(TITLE, SONG)
     b = {x["kind"]: x["start"] * 4 for x in s.sections}
     write(p("songs", SONG, "meta.json"), json.dumps({"displayName": s.title, "bpm": float(s.bpm), "icon": CHAR, "color": "#B0202C",
           "difficulties": ["easy", "normal", "hard"], "coopAllowed": True, "opponentModeAllowed": True, "needsVoices": True}, indent="\t"))
-    for d, v in (("easy", 1.8), ("normal", 2.3), ("hard", 2.8)):
+    for d, v in (("easy", 1.8), ("normal", 2.4), ("hard", 3.0)):
         c = music.build_chart(s, d, v, CHAR, STAGE)
         c["strumLines"] = c["strumLines"][:2]
         c["strumLines"][1]["characters"] = [PLAYER]
         write(p("songs", SONG, "charts", d + ".json"), json.dumps(c, indent="\t"))
         print(d, "player notes", len(c["strumLines"][1]["notes"]))
-    write(p("songs", SONG, "scripts", "song.hx"), SCRIPT.replace("__GRIN__", str(b["grin"])).replace("__QUIET__", str(b["quiet"]))
+    write(p("songs", SONG, "scripts", "song.hx"), SCRIPT.replace("__DROPONE__", str(b["drop1"])).replace("__GRIN__", str(b["grin"])).replace("__QUIET__", str(b["quiet"]))
           .replace("__SCARE__", str(b["drop"] - 4)).replace("__DROP__", str(b["drop"])).replace("__OUTRO__", str(b["outro"])))
     if audio or not os.path.isdir(keep):
-        inst = s.render_inst()
-        i = int(s.tbar(b["drop"] // 4 - 1) * music.SR)
-        inst[i:int(s.tbar(b["drop"] // 4) * music.SR)] *= .15       # silence, then the scare
-        hit = music.thunk()
-        inst[i:i + len(hit)] += hit[: len(inst) - i] * .9
-        music.save_ogg(inst, p("songs", SONG, "song", "Inst.ogg"))
-        music.save_ogg(s.render_voices(), p("songs", SONG, "song", "Voices.ogg"), .85)
+        inst, _, vox = track.render(s)
+        track.save_ogg(inst, p("songs", SONG, "song", "Inst.ogg"), track.INST)
+        track.save_ogg(sum(vox.values()), p("songs", SONG, "song", "Voices.ogg"), track.VOX)
+        for who, cid in (("jeffy", CHAR), ("marvin", PLAYER)):    # for vslice.py
+            track.save_ogg(vox[who], os.path.join(PRIV, "voices", f"Voices-{cid}.ogg"), track.VOX)
     im = Image.open(os.path.join(PRIV, "art", "4.webp")).convert("RGB")
     im.crop((0, 240, 1200, 915)).resize((1280, 720), Image.LANCZOS).save(p("images", "scare.png"), optimize=True)
-    write(p("shaders", "aethos-glitch.frag"), open(os.path.join(HERE, "aethos-glitch.frag")).read())
+    write(p("shaders", "aethos-post.frag"), open(os.path.join(HERE, "aethos-post.frag")).read())
     write(p("data", "weeks", "weeks", "aethos.xml"), '<!DOCTYPE codename-engine-week>\n<week name="WRETCHED JERALD" chars=",," sprite="week1" bgColor="#3A0A12">\n\t<song>' + SONG + '</song>\n</week>\n')
-    write(p("data", "config", "modpack.ini"), '[Common]\nNAME="Aethos (working title)"\nDESCRIPTION="Test build: one song, placeholder music and stage. ' + CREDIT + '"\nAUTHOR=""\nVERSION="0.1.0"\nAPI_VERSION=3\n\n[Flags]\nDISABLE_WARNING_SCREEN=true\nDISABLE_LANGUAGES=true\n')
-    write(p("CREDITS.txt"), CREDIT + "\n")
+    write(p("data", "config", "modpack.ini"), '[Common]\nNAME="Aethos (working title)"\nDESCRIPTION="Test build: one song. ' + CREDIT + '"\nAUTHOR=""\nVERSION="0.2.0"\nAPI_VERSION=3\n\n[Flags]\nDISABLE_WARNING_SCREEN=true\nDISABLE_LANGUAGES=true\n')
+    write(p("CREDITS.txt"), CREDITS)
     out = os.path.join(PRIV, "Aethos-Test-Codename.zip")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for base, _, fs in os.walk(MOD):

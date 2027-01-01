@@ -3,20 +3,18 @@
 build made by build.py. Output: fnf-mods/aethos-private/Aethos-Test-App.zip;
 unzip and put the folder in the game's mods folder.
 
-Run:  python3 fnf-mods/tools/aethos/vslice.py [--no-audio]
+Run:  python3 fnf-mods/tools/aethos/vslice.py
 """
 import json
 import os
 import re
 import shutil
-import sys
 import zipfile
-from multiprocessing import Pool
 
 from PIL import Image
 
 import build
-import music
+import track
 
 CNE, MOD = build.MOD, os.path.join(build.PRIV, "mobile")
 SONG, CHAR, PLAYER, STAGE = build.SONG, build.CHAR, build.PLAYER, build.STAGE
@@ -36,16 +34,11 @@ def copy(a, b):
     shutil.copy(os.path.join(CNE, a), p(*b.split("/")))
 
 
-def sing(who):
-    music.save_ogg(build.song().render_voices(who), p("songs", SONG, f"Voices-{PLAYER if who == 'bf' else CHAR}.ogg"), .85)
-
-
 def main():
-    if "--no-audio" not in sys.argv or not os.path.isdir(os.path.join(MOD, "songs")):
-        shutil.rmtree(MOD, ignore_errors=True)
-        with Pool(2) as pool:
-            pool.map(sing, ["bf", "opp"])
-    s = build.song()
+    shutil.rmtree(MOD, ignore_errors=True)
+    for c in (CHAR, PLAYER):
+        shutil.copy(os.path.join(build.PRIV, "voices", f"Voices-{c}.ogg"), p("songs", SONG, f"Voices-{c}.ogg"))
+    s = track.make(build.TITLE, SONG)
     beats = {x["kind"]: x["start"] * 4 for x in s.sections}
     copy(f"songs/{SONG}/song/Inst.ogg", f"songs/{SONG}/Inst.ogg")
     notes, scroll, events = {}, {}, []
@@ -64,7 +57,7 @@ def main():
                      "previewStart": int(beats["grin"] * s.spb * 1000), "previewEnd": int(beats["grin"] * s.spb * 1000) + 15000},
         "generatedBy": "vslice.py", "timeChanges": [{"t": 0, "b": 0, "bpm": s.bpm, "bt": [4, 4, 4, 4]}]})
     copy("images/scare.png", "images/aethos-scare.png")
-    copy("shaders/aethos-glitch.frag", "shaders/aethos-glitch.frag")
+    copy("shaders/aethos-post.frag", "shaders/aethos-post.frag")
     for cid, name in ((CHAR, "Wretched Jerald"), (PLAYER, "Marvin")):
         _, anims, (fx, fy), (cx, cy), _, _ = build.CAST[cid]
         w, h, ax, ay = json.load(open(os.path.join(build.PRIV, cid + ".json")))
@@ -77,13 +70,13 @@ def main():
             "version": "1.0.0", "name": name, "renderType": "sparrow", "assetPath": "characters/" + cid, "flipX": me,
             "scale": 1.0, "singTime": 8.0, "startingAnimation": "idle", "healthIcon": {"id": cid, "flipX": me},
             "offsets": [w // 2 - ax, h - ay], "cameraOffsets": [cx - sx - (fx - ax + w // 2), cy - sy - (fy - ay + h // 2)],
-            "animations": [{"name": n, "prefix": q + "0", "offsets": [0, 0], "frameRate": 24, "looped": False} for n, q in anims]})
-    for f in ("sky", "floor"):
+            "animations": [{"name": n, "prefix": q + "0", "offsets": [0, 0], "frameRate": 12, "looped": False} for n, q in anims]})
+    for f in ("room", "room-red", "shadow"):
         copy(f"images/stages/{STAGE}/{f}.png", f"images/stages/{STAGE}/{f}.png")
-    prop = lambda n, y, z, sc: {"name": n, "assetPath": f"stages/{STAGE}/{n}", "position": [-660, y], "zIndex": z, "scroll": [sc, sc],
+    prop = lambda n, f, x, y, z: {"name": n, "assetPath": f"stages/{STAGE}/{f}", "position": [x, y], "zIndex": z, "scroll": [1, 1],
                                 "scale": [1, 1], "isPixel": False, "danceEvery": 0, "animType": "sparrow", "animations": []}
     js(p("data", "stages", STAGE + ".json"), {
-        "version": "1.0.2", "name": "Red Void", "cameraZoom": .85, "props": [prop("sky", -420, 0, .4), prop("floor", 740, 10, 1)],
+        "version": "1.0.2", "name": "SML House", "cameraZoom": .85, "props": [prop("room", "room", -660, -420, 0), prop("room-red", "room-red", -660, -420, 10)] + [prop(n, "shadow", x, y, 20) for n, x, y in build.SHADOWS],
         "characters": {"bf": {"position": [985, 862], "zIndex": 300, "cameraOffsets": [-120, -110]},
                        "dad": {"position": [305, 862], "zIndex": 200, "cameraOffsets": [150, -110]},
                        "gf": {"position": [640, 800], "zIndex": 100, "cameraOffsets": [0, 0]}}})
@@ -95,13 +88,13 @@ def main():
     js(p("data", "levels", "aethos.json"), {"version": "1.0.0", "name": "WRETCHED JERALD", "titleAsset": "storymenu/titles/aethos",
                                             "props": [], "background": "#3A0A12", "visible": True, "songs": [SONG]})
     hx = open(os.path.join(build.HERE, "song.hxc"), encoding="utf-8").read()
-    for k, v in (("GRIN", beats["grin"]), ("QUIET", beats["quiet"]), ("SCARE", beats["drop"] - 4), ("DROP", beats["drop"]), ("OUTRO", beats["outro"])):
+    for k, v in (("DROPONE", beats["drop1"]), ("GRIN", beats["grin"]), ("QUIET", beats["quiet"]), ("SCARE", beats["drop"] - 4), ("DROP", beats["drop"]), ("OUTRO", beats["outro"])):
         hx = hx.replace(f"__{k}__", str(v))
     assert not re.search(r"__[A-Z]+__", hx)
     build.write(p("scripts", "songs", SONG + ".hxc"), hx)
     Image.open(p("images", "icons", f"icon-{CHAR}.png")).crop((0, 0, 150, 150)).save(p("_polymod_icon.png"))
-    js(p("_polymod_meta.json"), {"title": "Aethos (working title)", "description": "Test build: one song, placeholder music and stage. " + build.CREDIT,
-                                 "contributors": [{"name": "Aethos team"}, {"name": "Credits to whoever made this", "role": "Puppet sprites"}], "api_version": "0.8.0", "mod_version": "0.1.0", "license": "All rights reserved"})
+    js(p("_polymod_meta.json"), {"title": "Aethos (working title)", "description": "Test build: one song. " + build.CREDIT,
+                                 "contributors": [{"name": "Aethos team"}, {"name": "Credits to whoever made this", "role": "Puppet sprites"}, {"name": "Carrmay", "role": "Jeffy chromatic"}], "api_version": "0.8.0", "mod_version": "0.2.0", "license": "All rights reserved"})
     copy("CREDITS.txt", "CREDITS.txt")
     # The game refuses mods whose api_version isn't for its own version (0.8 here). Unzip before installing: the folder goes in mods/.
     meta = json.load(open(p("_polymod_meta.json")))

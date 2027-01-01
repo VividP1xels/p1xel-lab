@@ -1,24 +1,21 @@
-"""The puppet sprites: cuts the artist's frames out of the two sheets, which came
-without their XML, and rebuilds the animations. No frame is redrawn or altered beyond
-resizing and cleaning the cut-out edge."""
+"""The puppet sprites. The sheets came without their XML, so every animation follows
+the artist's own GIFs: same frames, same order, same positions. Nothing is redrawn,
+reordered or added; frames are only cut from the bigger sheet and resized."""
 import os
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageSequence
 from scipy import ndimage
 
 ART = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "aethos-private", "art")
 PAD = 6
-# Sprite numbers count the cut-outs in each sheet from the top. The first number of each
-# list is the pose the move starts from; the rest are put in order by likeness.
 # front: which way the puppet faces (1 right, -1 left), so which foot is the front one.
-JERALD = dict(front=1, sheet=22, icon=21, scale=3.1, poses={
-    "idle": [34, 35, 36, 30, 29, 20, 19, 24], "left": [31, 5, 8, 13, 27, 28, 32, 33], "down": [0, 7, 14, 21, 22],
-    "up": [18, 1, 2, 4, 9, 10, 11, 16], "right": [15, 3, 6, 12, 17, 23, 25, 26]})
-MARVIN = dict(front=-1, sheet=29, icon=27, scale=2.4, poses={
-    "idle": [32, 33, 34, 35, 36, 37], "left": [18, 1, 8, 17, 23, 24, 27, 28], "down": [31, 9, 16, 25, 38, 39, 40, 41],
-    "up": [6, 2, 4, 5, 10, 11, 13, 14], "right": [26, 3, 12, 19, 20, 21, 22, 29],
-    "missleft": [15], "missdown": [0], "missup": [7], "missright": [30]})
+# gifs: pose -> GIF. stills: sheet cut-outs, counted from the top of the sheet, for poses with no GIF.
+# Jeffy's idle GIF is missing: its five frames are played like Marvin's idle, low to tall.
+JERALD = dict(front=1, sheet=22, icon=21, scale=3.1, gifs={"left": 23, "down": 24, "up": 25, "right": 26},
+              stills={"idle": [22, 21, 14, 7, 0]})
+MARVIN = dict(front=-1, sheet=29, icon=27, scale=2.4, gifs={"idle": 28, "right": 30, "up": 31, "down": 32, "left": 33},
+              stills={"missleft": [15], "missdown": [0], "missup": [7], "missright": [30]})
 
 
 def cut(n):
@@ -65,52 +62,66 @@ def window(f, x, y, l, t, w, h):
     return out
 
 
-def pin(fs, front):
-    """Finds the same spot on the front shoe in every frame, so that foot never slides."""
-    pts = [toe(f, front, .86 if front > 0 else .80) for f in fs]        # Marvin lifts his front foot
-    rx, ry = pts[-1]
-    l = -70 if front > 0 else -12
-    ref = window(fs[-1], rx, ry, l, -45, 82, 55)
-    out = []
-    for f, (x, y) in zip(fs, pts):
-        out.append(min(((np.abs(window(f, x + dx, y + dy, l, -45, 82, 55) - ref).mean() + .15 * (abs(dx) + abs(dy)), x + dx, y + dy)
-                        for dx in range(-7, 8) for dy in range(-7, 8)))[1:])
+def small(f):
+    im = Image.fromarray(f.astype(np.uint8), "RGBA")
+    im = im.resize((max(1, round(im.width * 96 / im.height)), 96))
+    c = Image.new("RGBA", (160, 96))
+    c.paste(im, (80 - im.width // 2, 0))
+    a = np.array(c).astype(float)
+    a[..., :3] *= a[..., 3:] / 255
+    return a, f.shape[1] / f.shape[0]
+
+
+def follow(gif, sprites):
+    """Reads a GIF: which sheet cut-out each frame is, and where its corner sits (in sheet pixels)."""
+    ref, out = [small(f) for f in sprites], []
+    for fr in ImageSequence.Iterator(Image.open(f"{ART}/{gif}.webp")):
+        f = np.array(fr.convert("RGBA")).astype(np.float32)
+        al = f[..., 3] > 60
+        ys, xs = np.where(al.sum(1) > 1)[0], np.where(al.sum(0) > 1)[0]
+        f = f[ys[0]:ys[-1] + 1, xs[0]:xs[-1] + 1]
+        n, asp = small(f)
+        j = int(np.argmin([np.abs(n - m).mean() + 30 * abs(asp - q) for m, q in ref]))
+        k = sprites[j].shape[0] / f.shape[0]
+        out.append((j, xs[0] * k, (ys[-1] + 1) * k))
     return out
 
 
-def order(fs, pts):
-    """Start pose, then the big swing, then settling: steps get smaller towards the end."""
-    v = [window(f, x, y, -640, -680, 1280, 720)[::4, ::4] for f, (x, y) in zip(fs, pts)]
-    gap = np.array([[np.abs(a - b).mean() for b in v] for a in v])
-
-    def walk(i, left):
-        path = [i]
-        while left:
-            path.append(min(left, key=lambda j: gap[path[-1]][j]))
-            left = left - {path[-1]}
-        return path
-    rest = set(range(1, len(fs)))
-    if len(rest) < 2:
-        return list(range(len(fs)))
-    best = min((walk(i, rest - {i}) for i in rest), key=lambda w: sum(gap[a][b] for a, b in zip(w, w[1:])))
-    steps = [gap[a][b] for a, b in zip(best, best[1:])]
-    half = len(steps) // 2
-    if sum(steps[:half]) < sum(steps[-half:] if half else []):
-        best.reverse()
-    return [0] + best
+def pose(seq, sprites, who):
+    """Frames with the GIF's own offsets, slid as one block so the settled frame's front toe is (0, 0)."""
+    k, front = who["scale"], who["front"]
+    fs = [grow(sprites[j], k) for j, _, _ in seq]
+    hold = max(0, len(fs) - 3)
+    tip = [toe(f, front, .86 if front > 0 else .80) for f in fs]
+    org = [(x * k, y * k - f.shape[0]) for f, (_, x, y) in zip(fs, seq)]           # each frame's corner on the GIF's canvas
+    gx, gy = org[hold][0] + tip[hold][0], org[hold][1] + tip[hold][1]
+    l = -70 if front > 0 else -12
+    ref = window(fs[hold], *tip[hold], l, -45, 82, 55)
+    pts = []
+    for f, (ox, oy) in zip(fs, org):               # the GIFs are small, so settle the last few pixels on the shoe itself
+        x, y = round(gx - ox), round(gy - oy)
+        pts.append(min((np.abs(window(f, x + dx, y + dy, l, -45, 82, 55) - ref).mean() + .3 * (abs(dx) + abs(dy)), x + dx, y + dy)
+                       for dx in range(-5, 6) for dy in range(-5, 6))[1:])
+    return fs, pts
 
 
 def build(who, png, xml, icon):
     """Writes the sheet and icon. Returns frame width and height and the spot between the feet."""
     sprites, fr, off = cut(who["sheet"]), [], []
-    for k, ids in who["poses"].items():
-        fs = [grow(sprites[j], who["scale"]) for j in ids]
-        pts = pin(fs, who["front"])
-        for i, j in enumerate(order(fs, pts)):
-            fr.append((f"{k}{i:04d}", Image.fromarray(fs[j].astype(np.uint8), "RGBA")))
-            off.append(pts[j])
+    seqs = {k: follow(g, sprites) for k, g in who["gifs"].items()}
+    for k, ids in who["stills"].items():
+        seqs[k] = [(j, 0, 0) for j in ids]
+        if len(ids) > 1:                          # no GIF, so no offsets: stand them on the same front foot
+            t = [toe(sprites[j], who["front"]) for j in ids]
+            seqs[k] = [(j, -x, sprites[j].shape[0] - y) for j, (x, y) in zip(ids, t)]
+    for k, seq in seqs.items():
+        fs, pts = pose(seq, sprites, who)
+        for i, (f, at) in enumerate(zip(fs, pts)):
+            fr.append((f"{k}{i:04d}", Image.fromarray(f.astype(np.uint8), "RGBA")))
+            off.append(at)
             if k == "idle":
-                rest, spot = fs[j], pts[j]
+                rest, spot = f, at
+        print(k, "frames", [j for j, _, _ in seq])
     boxes = [(-x, -y, im.width - x, im.height - y) for (_, im), (x, y) in zip(fr, off)]        # (0, 0) is the front toe
     x0, y0, x1, y1 = (f(b[i] for b in boxes) for i, f in enumerate((min, min, max, max)))
     W, H = x1 - x0 + 2 * PAD, y1 - y0 + 2 * PAD

@@ -1,4 +1,4 @@
-// Song one: Jerald starts out smug, grins, goes quiet, then stops pretending.
+// Song one: lamp light, then red, then quiet, then everything at once.
 import flixel.FlxCamera;
 import flixel.FlxG;
 import flixel.FlxSprite;
@@ -15,16 +15,21 @@ import openfl.utils.Assets;
 class SongOne extends Song
 {
   var GRIN:Int = __GRIN__;
+  var DROP1:Int = __DROPONE__;
   var QUIET:Int = __QUIET__;
   var SCARE:Int = __SCARE__;
   var DROP:Int = __DROP__;
   var OUTRO:Int = __OUTRO__;
 
   var owner:Dynamic = null;
-  var glitch:FlxRuntimeShader = null;
-  var glitchFilter:Dynamic = null;
-  var glitchOn:Bool = false;
+  var post:FlxRuntimeShader = null;
+  var postFilter:Dynamic = null;
   var amt:Float = 0;
+  var pulse:Float = 0;
+  var tape:Float = 0.55;
+  var mood:Float = 0;
+  var red:Bool = false;
+  var redRoom:Dynamic = null;
   var dark:FlxSprite = null;
   var face:FlxSprite = null;
   var camScare:FlxCamera = null;
@@ -42,10 +47,9 @@ class SongOne extends Song
     if (owner != ps)
     {
       owner = ps;
-      glitch = new FlxRuntimeShader(Assets.getText(Paths.frag('aethos-glitch')));
-      glitch.setFloat('iTime', 0);
-      glitch.setFloat('amount', 0);
-      glitchFilter = new ShaderFilter(glitch);
+      post = new FlxRuntimeShader(Assets.getText(Paths.frag('aethos-post')));
+      postFilter = new ShaderFilter(post);
+      redRoom = ps.currentStage.getNamedProp('room-red');
 
       dark = new FlxSprite().makeGraphic(FlxG.width * 4, FlxG.height * 4, 0xFF000000);
       dark.scrollFactor.set(0, 0);
@@ -72,6 +76,30 @@ class SongOne extends Song
     face.visible = false;
     face.scale.set(faceSize, faceSize);
     amt = 0;
+    pulse = 0;
+    tape = 0.55;
+    mood = 0;
+    setRed(false);
+    sendPost(0);
+    ps.camGame.filters = [postFilter];
+  }
+
+  function setRed(on:Bool):Void
+  {
+    var stage = PlayState.instance.currentStage;
+    red = on;
+    if (redRoom != null) redRoom.alpha = on ? 1 : 0;
+    if (stage.getDad() != null) stage.getDad().color = on ? 0xFFFFA090 : 0xFFFFFFFF;
+    if (stage.getBoyfriend() != null) stage.getBoyfriend().color = on ? 0xFFFFA090 : 0xFFFFFFFF;
+  }
+
+  function sendPost(time:Float):Void
+  {
+    post.setFloat('iTime', time);
+    post.setFloat('amount', Preferences.flashingLights ? amt : 0);
+    post.setFloat('pulse', pulse);
+    post.setFloat('mood', mood);
+    post.setFloat('tape', tape);
   }
 
   public override function onGameOver(event:ScriptEvent):Void
@@ -79,7 +107,6 @@ class SongOne extends Song
     super.onGameOver(event);
     if (face != null) face.visible = false;
     if (PlayState.instance != null) PlayState.instance.camGame.filters = [];
-    glitchOn = false;
   }
 
   function bump(g:Float, h:Float):Void
@@ -95,8 +122,27 @@ class SongOne extends Song
     var ps = PlayState.instance;
     if (ps == null || owner != ps) return;
     var b:Int = event.beat;
+    if (b < GRIN && b % 16 == 14)
+    {
+      // the lamp stutters
+      dark.alpha = 0.55;
+      FlxTween.tween(dark, {alpha: 0}, 0.35);
+    }
+    if (b == DROP1)
+    {
+      ps.camGame.shake(0.008, 0.4);
+      amt = 0.7;
+      setRed(true);
+    }
+    if (b >= DROP1 && b < QUIET)
+    {
+      bump(b % 4 == 0 ? 0.035 : 0.015, b % 4 == 0 ? 0.04 : 0.02);
+      pulse = b % 4 == 0 ? 0.8 : 0.45;
+    }
     if (b == QUIET)
     {
+      setRed(false);
+      tape = 1;
       FlxTween.tween(dark, {alpha: 0.82}, 2);
     }
     if (b == SCARE)
@@ -112,16 +158,19 @@ class SongOne extends Song
       dark.alpha = 0;
       ps.camGame.shake(0.01, 0.5);
       amt = 1;
+      tape = 0.7;
+      setRed(true);
     }
     if (b == OUTRO)
     {
       dark.alpha = 0;
       FlxTween.tween(dark, {alpha: 0.95}, 3);
     }
-    if (b >= GRIN && b < QUIET && b % 2 == 0) bump(0.015, 0.02);
+    if (b >= GRIN && b < DROP1 && b % 2 == 0) bump(0.015, 0.02);
     if (b >= DROP && b < OUTRO)
     {
       bump(b % 4 == 0 ? 0.045 : 0.02, b % 4 == 0 ? 0.05 : 0.025);
+      pulse = b % 4 == 0 ? 1 : 0.6;
       if (FlxG.random.bool(18)) amt = Math.max(amt, FlxG.random.float(0.2, 0.5));
     }
   }
@@ -130,19 +179,10 @@ class SongOne extends Song
   {
     super.onUpdate(event);
     var ps = PlayState.instance;
-    if (ps == null || owner != ps || glitch == null) return;
+    if (ps == null || owner != ps || post == null) return;
     amt = Math.max(0, amt - event.elapsed * 3);
-    // the shader is only switched on while it shows, to spare the phone
-    var want:Bool = amt > 0.01 && Preferences.flashingLights;
-    if (want != glitchOn)
-    {
-      glitchOn = want;
-      ps.camGame.filters = want ? [glitchFilter] : [];
-    }
-    if (want)
-    {
-      glitch.setFloat('iTime', Conductor.instance.songPosition / 1000);
-      glitch.setFloat('amount', amt);
-    }
+    pulse = Math.max(0, pulse - event.elapsed * 4);
+    mood += ((red ? 1 : 0) - mood) * Math.min(1, event.elapsed * 8);
+    sendPost(Math.max(0, Conductor.instance.songPosition / 1000));
   }
 }
