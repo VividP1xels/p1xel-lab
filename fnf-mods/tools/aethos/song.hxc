@@ -2,6 +2,7 @@
 import flixel.FlxCamera;
 import flixel.FlxG;
 import flixel.FlxSprite;
+import flixel.text.FlxText;
 import flixel.addons.display.FlxRuntimeShader;
 import flixel.tweens.FlxTween;
 import funkin.Conductor;
@@ -22,6 +23,17 @@ class SongOne extends Song
   var OUTRO:Int = __OUTRO__;
   var SLAM:Int = __SLAM__;
   var LAST:Int = __LAST__;
+  var VERSE:Int = __VERSE__;
+  // start ms, end ms, who (0 Jerald, 1 Marvin, 2 both), words, [ms, letters sung so far]
+  var LINES:Array<Dynamic> = __LINES__;
+  var COLORS:Array<Int> = [0xFFFFD24A, 0xFFFF8066, 0xFFFFFFFF];
+  var lineAt:Int = 0;
+  var lineShown:Int = -1;
+  var wordsBack:FlxText = null;
+  var wordsDim:FlxText = null;
+  var wordsLit:FlxText = null;
+  var title:FlxText = null;
+  var titleSmall:FlxText = null;
 
   var owner:Dynamic = null;
   var post:FlxRuntimeShader = null;
@@ -83,11 +95,29 @@ class SongOne extends Song
       face.screenCenter();
       face.cameras = [camScare];
       ps.add(face);
+
+      var y:Float = FlxG.height * 0.65;
+      wordsBack = makeText(ps, 38, 0xFF000000, y + 3);
+      wordsDim = makeText(ps, 38, 0xFF8C8C96, y);
+      wordsLit = makeText(ps, 38, 0xFFFFFFFF, y);
+      title = makeText(ps, 120, 0xFFE8E4DC, FlxG.height * 0.20);
+      title.text = 'VOILES';
+      title.screenCenter(0x01);
+      titleSmall = makeText(ps, 24, 0xFFB0A8A0, FlxG.height * 0.20 + 135);
+      titleSmall.text = 'Puppet sprites: credits to whoever made this';
+      titleSmall.screenCenter(0x01);
     }
     // also runs when the song is retried
     FlxTween.cancelTweensOf(dark);
     FlxTween.cancelTweensOf(face.scale);
-    dark.alpha = 0;
+    FlxTween.cancelTweensOf(title);
+    FlxTween.cancelTweensOf(titleSmall);
+    dark.alpha = 0.94;
+    title.alpha = 0;
+    titleSmall.alpha = 0;
+    lineAt = 0;
+    lineShown = -1;
+    showLine(-1);
     face.visible = false;
     face.scale.set(faceSize, faceSize);
     amt = 0;
@@ -113,6 +143,51 @@ class SongOne extends Song
     s.setFloat('pulse', 0);
     who.shader = s;
     return s;
+  }
+
+  function makeText(ps:Dynamic, size:Int, color:Int, y:Float):FlxText
+  {
+    var t = new FlxText(0, y, 0, '', size);
+    t.setFormat(Paths.font('vcr.ttf'), size, color, 'left');
+    t.scrollFactor.set(0, 0);
+    t.zIndex = 5000;
+    t.cameras = [ps.camHUD];
+    ps.add(t);
+    return t;
+  }
+
+  function showLine(i:Int):Void
+  {
+    lineShown = i;
+    var on = i >= 0;
+    wordsBack.visible = on;
+    wordsDim.visible = on;
+    wordsLit.visible = on;
+    if (!on) return;
+    wordsBack.text = LINES[i][3];
+    wordsDim.text = LINES[i][3];
+    wordsLit.text = '';
+    wordsLit.color = COLORS[LINES[i][2]];
+    wordsDim.x = (FlxG.width - wordsDim.width) / 2;
+    wordsBack.x = wordsDim.x + 3;
+    wordsLit.x = wordsDim.x;
+  }
+
+  function lyrics(ms:Float):Void
+  {
+    while (lineAt < LINES.length && ms > LINES[lineAt][1]) lineAt++;
+    var now = -1;
+    if (lineAt < LINES.length && ms >= LINES[lineAt][0] - 150) now = lineAt;
+    if (now != lineShown) showLine(now);
+    if (now < 0) return;
+    var letters = 0;
+    var marks:Array<Dynamic> = LINES[now][4];
+    for (m in marks)
+    {
+      if (ms >= m[0]) letters = m[1];
+    }
+    var sung:String = LINES[now][3].substr(0, letters);
+    if (wordsLit.text != sung) wordsLit.text = sung;
   }
 
   function setRed(on:Bool):Void
@@ -166,7 +241,29 @@ class SongOne extends Song
     var ps = PlayState.instance;
     if (ps == null || owner != ps) return;
     var b:Int = event.beat;
-    if (b < GRIN && b % 16 == 14)
+    if (b == 1) FlxTween.tween(dark, {alpha: 0.45}, 9);
+    if (b == 4)
+    {
+      FlxTween.tween(title, {alpha: 1}, 1.5);
+      FlxTween.tween(titleSmall, {alpha: 1}, 2.5);
+    }
+    if (b == 24)
+    {
+      FlxTween.tween(title, {alpha: 0}, 1.5);
+      FlxTween.tween(titleSmall, {alpha: 0}, 1.5);
+    }
+    if (b == 64) fearTo = 0.55;
+    if (b == VERSE)
+    {
+      fear = 0;
+      fearTo = 0;
+      shock = 1;
+      FlxTween.cancelTweensOf(dark);
+      dark.alpha = 0;
+      ps.camGame.shake(0.006, 0.3);
+    }
+    if (b >= 64 && b < VERSE && b % 4 == 0) pulse = 0.6;
+    if (b > VERSE && b < GRIN && b % 16 == 14)
     {
       // the lamp stutters
       dark.alpha = 0.55;
@@ -241,5 +338,6 @@ class SongOne extends Song
     fear += (fearTo - fear) * Math.min(1, event.elapsed * 1.2);
     mood += ((red ? 1 : 0) - mood) * Math.min(1, event.elapsed * 8);
     sendPost(Math.max(0, Conductor.instance.songPosition / 1000));
+    lyrics(Conductor.instance.songPosition);
   }
 }

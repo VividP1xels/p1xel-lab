@@ -50,11 +50,11 @@ def main():
         events = [{"t": e["time"], "e": "FocusCamera", "v": 1 - e["params"][0]} for e in c["events"]]
     js(p("data", "songs", SONG, f"{SONG}-chart.json"), {"version": "2.0.0", "scrollSpeed": scroll, "events": events, "notes": notes, "generatedBy": "vslice.py"})
     js(p("data", "songs", SONG, f"{SONG}-metadata.json"), {
-        "version": "2.2.4", "songName": s.title, "artist": "Placeholder", "charter": "Placeholder", "offsets": {},
+        "version": "2.2.4", "songName": s.title, "artist": "Aethos team", "charter": "Aethos team", "offsets": {},
         "playData": {"songVariations": [], "difficulties": ["easy", "normal", "hard"],
                      "characters": {"player": PLAYER, "girlfriend": "", "opponent": CHAR, "playerVocals": [PLAYER], "opponentVocals": [CHAR]},
                      "stage": STAGE, "noteStyle": "funkin", "ratings": {"easy": 3, "normal": 5, "hard": 7},
-                     "previewStart": int(beats["grin"] * s.spb * 1000), "previewEnd": int(beats["grin"] * s.spb * 1000) + 15000},
+                     "previewStart": int(beats["drop1"] * s.spb * 1000), "previewEnd": int(beats["drop1"] * s.spb * 1000) + 15000},
         "generatedBy": "vslice.py", "timeChanges": [{"t": 0, "b": 0, "bpm": s.bpm, "bt": [4, 4, 4, 4]}]})
     copy("images/aethos-scare.png", "images/aethos-scare.png")
     for f in build.SHADERS:
@@ -89,13 +89,13 @@ def main():
     js(p("data", "levels", "aethos-week-one.json"), {"version": "1.0.0", "name": "WRETCHED JERALD", "titleAsset": "storymenu/titles/aethos-week-one",
                                             "props": [], "background": "#3A0A12", "visible": True, "songs": [SONG]})
     hx = open(os.path.join(build.HERE, "song.hxc"), encoding="utf-8").read()
-    for k, v in (("SONG", SONG), ("DROPONE", beats["drop1"]), ("GRIN", beats["grin"]), ("QUIET", beats["quiet"]), ("SCARE", beats["drop"] - 4), ("DROP", beats["drop"]), ("OUTRO", beats["outro"]), ("SLAM", beats["drop"] + 64), ("LAST", beats["drop"] + 96)):
+    for k, v in (("SONG", SONG), ("DROPONE", beats["drop1"]), ("GRIN", beats["grin"]), ("QUIET", beats["quiet"]), ("SCARE", beats["drop"] - 4), ("DROP", beats["drop"]), ("OUTRO", beats["outro"]), ("SLAM", beats["drop"] + 64), ("LAST", beats["drop"] + 96), ("VERSE", beats["verse"]), ("LINES", json.dumps(track.subtitles(s)))):
         hx = hx.replace(f"__{k}__", str(v))
     assert not re.search(r"__[A-Z]+__", hx)
     build.write(p("scripts", "songs", SONG + ".hxc"), hx)
     Image.open(p("images", "icons", f"icon-{CHAR}.png")).crop((0, 0, 150, 150)).save(p("_polymod_icon.png"))
     js(p("_polymod_meta.json"), {"title": "Aethos (working title)", "description": "Test build: one song. " + build.CREDIT,
-                                 "contributors": [{"name": "Aethos team"}, {"name": "Credits to whoever made this", "role": "Puppet sprites"}, {"name": "Carrmay", "role": "Jeffy chromatic"}], "api_version": "0.8.0", "mod_version": "0.3.0", "license": "All rights reserved"})
+                                 "contributors": [{"name": "Aethos team"}, {"name": "Credits to whoever made this", "role": "Puppet sprites"}, {"name": "Carrmay", "role": "Jeffy chromatic"}], "api_version": "0.8.0", "mod_version": "0.4.0", "license": "All rights reserved"})
     copy("CREDITS.txt", "CREDITS.txt")
     # The game refuses mods whose api_version isn't for its own version (0.8 here). Unzip before installing: the folder goes in mods/.
     meta = json.load(open(p("_polymod_meta.json")))
