@@ -59,7 +59,7 @@ function bump(g:Float, h:Float) {
 function setRed(on:Bool) {
 	red = on;
 	redRoom.alpha = on ? 1 : 0;
-	dad.color = boyfriend.color = on ? 0xFFFFA090 : 0xFFFFFFFF;
+	dad.color = boyfriend.color = on ? 0xFFFFD8D0 : 0xFFFFFFFF;
 }
 
 function beatHit(curBeat:Int) {

@@ -89,8 +89,8 @@ class SongOne extends Song
     var stage = PlayState.instance.currentStage;
     red = on;
     if (redRoom != null) redRoom.alpha = on ? 1 : 0;
-    if (stage.getDad() != null) stage.getDad().color = on ? 0xFFFFA090 : 0xFFFFFFFF;
-    if (stage.getBoyfriend() != null) stage.getBoyfriend().color = on ? 0xFFFFA090 : 0xFFFFFFFF;
+    if (stage.getDad() != null) stage.getDad().color = on ? 0xFFFFD8D0 : 0xFFFFFFFF;
+    if (stage.getBoyfriend() != null) stage.getBoyfriend().color = on ? 0xFFFFD8D0 : 0xFFFFFFFF;
   }
 
   function sendPost(time:Float):Void

@@ -51,12 +51,12 @@ void main() {
 	// grade: cool, lifted shadows by lamp light; crushed blood red later
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
 	vec3 night = mix(vec3(l), c, 1.08) + vec3(0.0, 0.004, 0.012) * (1.0 - l);
-	vec3 blood = mix(c, vec3(l * 1.35, l * 0.42, l * 0.36), 0.38);
-	blood = blood * blood * 0.45 + blood * 0.68;
+	vec3 blood = mix(c, vec3(l * 1.35, l * 0.42, l * 0.36), 0.2);
+	blood = blood * 1.22 + 0.012;
 	c = mix(night, blood, mood);
 
 	// vignette, grain, faint scan lines
-	c *= 1.0 - smoothstep(0.10, 0.62, edge) * (0.72 + 0.2 * mood);
+	c *= 1.0 - smoothstep(0.10, 0.62, edge) * 0.72;
 	c += (hash(openfl_TextureCoordv * vec2(1280.0, 720.0) + frame * 7.0) - 0.5) * (0.035 + 0.05 * tape) * (1.15 - l);
 	c *= 1.0 - 0.05 * tape * (0.5 + 0.5 * sin(openfl_TextureCoordv.y * 2261.9));
 	c += tape * tear * 0.05;
