@@ -34,26 +34,31 @@ BANKS = {"jeffy": ("Carrmay_-_Jeffy.dwp", 12), "marvin": ("Marvin_No_FX.dwp", 1)
 Em, C, Am, B, G = (0, 3, 7), (8, 12, 15), (5, 8, 12), (7, 11, 14), (3, 7, 10)
 VERSE, CHORUS = [Em, C, Am, B], [Em, G, C, B]
 
-# ---- lyrics. "-" splits a word into the notes it is sung on. Tunes: degree/length in 16ths, "_/2" is a rest.
+# ---- the lyrics: one part of the song, the quiet middle. "-" splits a word into the notes it is sung on.
+# Tunes: degree/length in 16ths, "_/2" is a rest.
 LINES = {
-    "dream1": ("dad-dy I had a dream", "7/4 7/4 3/2 3/2 7/4 3/14"), "dream2": ("you were sewn up at the seam", "5/2 5/2 8/4 5/2 5/2 3/4 2/14"),
-    "bed1": ("that was just in-side your head", "7/2 7/2 12/4 7/2 7/2 3/4 3/14"), "bed2": ("now be qui-et go to bed", "5/2 5/2 8/4 5/4 5/2 3/2 2/14"),
     "v1": ("dad-dy dad-dy who's be-hind the wall", "7/3 7/1 7/3 3/1 3/2 3/2 7/2 7/2 8/12"), "v2": ("I can hear it breath-ing down the hall", "8/2 8/2 12/3 8/1 8/2 7/2 5/2 5/2 7/12"),
     "v3": ("it wears your face it knows my name", "7/2 12/4 7/2 12/6 _/2 8/2 12/4 8/2 3/6"), "v4": ("and ev-ery night it looks the same", "5/2 8/2 8/2 12/4 8/2 8/2 5/2 7/12"),
     "v5": ("lis-ten here there's no-thing there", "0/2 0/2 7/4 3/2 3/2 2/4 3/12"), "v6": ("just a draft up-on the stair", "5/2 5/2 8/4 5/2 5/2 3/4 2/12"),
-    "v7": ("I locked the door I shut the light", "0/2 7/4 3/2 7/6 _/2 3/2 8/4 3/2 0/6"), "v8": ("so who is sing-ing here to-night", "5/2 8/4 5/2 8/2 8/2 5/2 5/2 7/12"),
-    "in1": ("let me in", "7/4 7/4 12/6"), "in2": ("stay a-way", "3/4 3/4 8/6"), "in3": ("let me in", "8/4 8/4 12/6"), "in4": ("not to-day", "2/4 7/4 11/6"),
-    "veil": ("pull the veil from your eyes", "7/2 7/2 12/4 7/2 7/2 3/4"), "lie": ("ev-ery word is a lie", "8/2 8/2 12/4 8/2 7/2 3/4"), "look": ("look at me", "12/4 12/4 8/8"), "now": ("now", "11/12"),
-    "c1": ("voiles voiles cov-er your eyes", "12/6 _/2 7/6 _/2 10/2 10/2 7/2 7/8"), "c2": ("voiles voiles cov-er the lies", "12/6 _/2 8/6 _/2 11/2 11/2 7/2 7/8"),
-    "c3": ("some-thing is wear-ing a smile that is mine", "12/2 12/2 7/2 12/2 12/2 7/2 12/4 10/2 10/2 7/10"), "c4": ("no-bod-y leaves when the strings in-ter-twine", "12/2 12/2 8/2 12/2 12/2 8/2 12/4 11/2 11/2 7/10"),
-    "d1": ("voiles voiles leave us a-lone", "7/6 _/2 3/6 _/2 7/2 7/2 3/2 3/8"), "d2": ("voiles voiles out of my home", "8/6 _/2 3/6 _/2 7/2 7/2 2/2 2/8"),
-    "d3": ("no-bod-y's knock-ing and no-bod-y's there", "7/2 7/2 3/2 7/2 7/2 3/2 7/4 7/2 7/2 3/10"), "d4": ("some-bod-y's breath-ing on top of the stair", "8/2 8/2 3/2 8/2 8/2 3/2 8/4 7/2 7/2 2/10"),
-    "eyes": ("close your eyes", "7/8 3/8 3/14"), "only": ("it's on-ly me", "5/4 8/4 5/8 2/14"), "son": ("you're not my son", "0/4 3/4 3/8 0/14"), "been": ("you've ne-ver been", "5/4 8/4 5/8 2/14"),
-    "run1": ("run run run there's no-where to hide", "7/4 7/4 12/4 7/2 7/2 8/2 8/2 12/10"), "run2": ("ev-ery door is o-pen wide", "8/2 8/2 12/4 8/2 12/2 8/4 7/12"),
-    "fight1": ("fight fight fight I'm tak-ing him back", "7/4 7/4 12/4 7/2 7/2 8/2 8/2 3/10"), "fight2": ("all of your strings are start-ing to crack", "8/2 8/2 5/2 12/4 8/2 8/2 5/2 7/2 2/10"),
-    "why": ("dad-dy why won't you look at me", "12/4 7/4 12/8 12/4 8/4 12/8 8/4 5/12"), "look2": ("look at me", "11/4 7/4 11/7"),
-    "never": ("you are not him you ne-ver will be", "7/4 7/4 12/4 7/4 8/4 8/4 3/4 3/4 5/14"), "go": ("let him go", "7/4 7/4 11/7"), "end": ("voiles", "0/12")}
-# fast runs without words: (16th, length, degree)
+    "v7": ("I locked the door I shut the light", "0/2 7/4 3/2 7/6 _/2 3/2 8/4 3/2 0/6"), "v8": ("so who is sing-ing here to-night", "5/2 8/4 5/2 8/2 8/2 5/2 5/2 7/12")}
+# slow tunes without words
+SLOW = {"dream": "7/4 7/4 3/2 3/2 7/4 3/14 _/2 5/2 5/2 8/4 5/2 5/2 3/4 2/14", "bed": "7/2 7/2 12/4 7/2 7/2 3/4 3/14 _/2 5/2 5/2 8/4 5/4 5/2 3/2 2/14",
+        "cry": "12/6 11/2 7/8 12/4 15/4 12/8 8/4 12/4 8/4 5/4 11/8 7/7", "never": "7/4 7/4 12/4 7/4 8/4 8/4 12/4 8/4 5/8 8/4 12/4 7/4 11/4 14/7"}
+# the singing without words, four bars each: (16th, length, degree). The verse ones first.
+VA = [(0, 2, 7), (3, 1, 7), (4, 2, 3), (6, 2, 7), (8, 3, 12), (11, 1, 11), (12, 4, 7), (16, 2, 8), (19, 1, 8), (20, 2, 7), (22, 2, 8), (24, 3, 12), (27, 1, 8), (28, 4, 3),
+      (32, 2, 5), (34, 2, 8), (36, 2, 12), (38, 2, 8), (40, 2, 5), (42, 2, 8), (44, 4, 12), (48, 3, 11), (51, 3, 7), (54, 2, 2), (56, 6, 7), (62, 2, 5)]
+VB = [(0, 1, 0), (1, 1, 3), (2, 2, 7), (4, 1, 0), (5, 1, 3), (6, 2, 7), (8, 2, 12), (10, 2, 7), (12, 2, 3), (14, 2, 7), (16, 1, 0), (17, 1, 3), (18, 2, 8), (20, 1, 0), (21, 1, 3), (22, 2, 8), (24, 2, 12), (26, 2, 8), (28, 4, 3),
+      (32, 1, 5), (33, 1, 8), (34, 2, 12), (36, 1, 5), (37, 1, 8), (38, 2, 12), (40, 2, 8), (42, 2, 5), (44, 2, 8), (46, 2, 12), (48, 2, 11), (50, 2, 7), (52, 2, 11), (54, 2, 14), (56, 8, 11)]
+VC = [(0, 2, 12), (2, 2, 7), (4, 1, 12), (5, 1, 12), (6, 2, 7), (8, 2, 15), (10, 2, 12), (12, 4, 7), (16, 2, 12), (18, 2, 8), (20, 1, 12), (21, 1, 12), (22, 2, 8), (24, 2, 15), (26, 2, 12), (28, 4, 8),
+      (32, 2, 12), (34, 2, 8), (36, 1, 12), (37, 1, 12), (38, 2, 5), (40, 2, 8), (42, 2, 12), (44, 2, 8), (46, 2, 5), (48, 2, 7), (50, 2, 11), (52, 2, 14), (54, 2, 11), (56, 2, 7), (58, 2, 5), (60, 4, 2)]
+VD = [(0, 3, 7), (3, 1, 3), (4, 2, 0), (6, 2, 3), (8, 1, 7), (9, 1, 7), (10, 2, 12), (12, 2, 7), (14, 2, 3), (16, 3, 8), (19, 1, 3), (20, 2, 0), (22, 2, 3), (24, 1, 8), (25, 1, 8), (26, 2, 12), (28, 2, 8), (30, 2, 3),
+      (32, 3, 8), (35, 1, 5), (36, 2, 0), (38, 2, 5), (40, 1, 8), (41, 1, 8), (42, 2, 12), (44, 2, 8), (46, 2, 12), (48, 2, 14), (50, 2, 11), (52, 2, 7), (54, 2, 11), (56, 8, 7)]
+# the hook of the big part, and its busier answer
+H1 = [(0, 3, 12), (3, 3, 7), (6, 2, 12), (8, 3, 15), (11, 1, 14), (12, 4, 12), (16, 3, 10), (19, 3, 7), (22, 2, 10), (24, 3, 15), (27, 1, 12), (28, 4, 10),
+      (32, 3, 12), (35, 3, 8), (38, 2, 12), (40, 3, 15), (43, 1, 14), (44, 4, 12), (48, 2, 11), (50, 2, 14), (52, 2, 11), (54, 2, 7), (56, 6, 11), (62, 2, 7)]
+H2 = [(0, 1, 12), (1, 1, 12), (2, 2, 7), (4, 1, 12), (5, 1, 12), (6, 2, 15), (8, 2, 12), (10, 2, 7), (12, 2, 3), (14, 2, 7), (16, 1, 10), (17, 1, 10), (18, 2, 7), (20, 1, 10), (21, 1, 10), (22, 2, 15), (24, 2, 10), (26, 2, 7), (28, 4, 3),
+      (32, 1, 12), (33, 1, 12), (34, 2, 8), (36, 1, 12), (37, 1, 12), (38, 2, 15), (40, 2, 12), (42, 2, 8), (44, 2, 3), (46, 2, 8), (48, 2, 7), (50, 2, 11), (52, 2, 14), (54, 2, 11), (56, 8, 7)]
+# fast runs
 R1 = [(0, 2, 12), (2, 1, 12), (3, 1, 7), (4, 2, 12), (6, 2, 15), (8, 2, 12), (10, 1, 12), (11, 1, 7), (12, 2, 3), (14, 2, 7),
       (16, 2, 8), (18, 1, 8), (19, 1, 3), (20, 2, 8), (22, 2, 12), (24, 2, 8), (26, 1, 8), (27, 1, 3), (28, 2, 0), (30, 2, 3),
       (32, 2, 12), (34, 1, 12), (35, 1, 8), (36, 2, 12), (38, 2, 5), (40, 1, 5), (41, 1, 8), (42, 1, 12), (43, 1, 8), (44, 2, 5), (46, 2, 8),
@@ -70,6 +75,15 @@ THEME2 = [(0, 4, 7), (4, 4, 12), (8, 4, 11), (12, 4, 7), (16, 4, 10), (20, 4, 7)
 def bars(m, first, n=1):
     """n bars out of a melody, moved to start at 0."""
     return [(s - first * 16, l, d) for s, l, d in m if first * 16 <= s < (first + n) * 16]
+
+
+def below(m, chords):
+    """The same rhythm on the next chord note down, for duets."""
+    out = []
+    for t, ln, d in m:
+        tones = [c % 12 + o for c in chords[t // 16] for o in (-12, 0, 12)]
+        out.append((t, ln, max(n for n in tones if n <= d - 3)))
+    return out
 
 
 def tune(text):
@@ -131,7 +145,7 @@ def subtitles(s):
 def make(title="Voiles", folder="song-one"):
     s = Track(title, folder)
     at = {}
-    for kind, n, prog in (("intro", 24, VERSE), ("verse", 16, VERSE), ("grin", 8, VERSE), ("drop1", 16, CHORUS), ("quiet", 12, VERSE), ("drop", 33, VERSE), ("outro", 5, VERSE)):
+    for kind, n, prog in (("intro", 24, VERSE), ("verse", 16, VERSE), ("grin", 8, VERSE), ("drop1", 16, CHORUS), ("quiet", 20, VERSE), ("drop", 33, VERSE), ("outro", 5, VERSE)):
         at[kind] = s.bar
         s.section(kind, n, prog, 1)
     last = s.sections[-2]
@@ -139,24 +153,25 @@ def make(title="Voiles", folder="song-one"):
     lift = lambda kind, i: 2 if kind == "drop" and i >= 24 else 0    # the last chorus goes up
 
     # ---- voices
-    def w(who, line, kind, i, **kw):
-        s.words(who, line, at[kind] + i, lift(kind, i), **kw)
-    for who, line, kind, i in (("opp", "dream1", "intro", 8), ("opp", "dream2", "intro", 10), ("bf", "bed1", "intro", 12), ("bf", "bed2", "intro", 14),
-                               *[("opp" if n < 4 else "bf", f"v{n + 1}", "verse", 2 * n) for n in range(8)],
-                               ("opp", "in1", "grin", 0), ("bf", "in2", "grin", 1), ("opp", "in3", "grin", 2), ("bf", "in4", "grin", 3),
-                               ("opp", "veil", "grin", 4), ("bf", "lie", "grin", 5), ("opp", "look", "grin", 6), ("bf", "now", "grin", 7),
-                               *[("opp", f"c{n + 1}", "drop1", 2 * n) for n in range(4)], *[("bf", f"d{n + 1}", "drop1", 8 + 2 * n) for n in range(4)],
-                               ("opp", "eyes", "quiet", 0), ("opp", "only", "quiet", 2), ("bf", "son", "quiet", 4), ("bf", "been", "quiet", 6),
-                               ("opp", "run1", "drop", 8), ("opp", "run2", "drop", 10), ("bf", "fight1", "drop", 12), ("bf", "fight2", "drop", 14),
-                               ("opp", "why", "drop", 16), ("opp", "look2", "drop", 19), ("bf", "never", "drop", 20), ("bf", "go", "drop", 23)):
-        w(who, line, kind, i)
-    s.sing("opp", R1, at["drop"])
-    s.sing("bf", R2, at["drop"] + 4)
-    for n in range(4):                                           # the last chorus: both, same words, two tunes
-        w("bf", f"c{n + 1}", "drop", 24 + 2 * n, mel=f"d{n + 1}")
-        w("opp", f"c{n + 1}", "drop", 24 + 2 * n, harmony=True)
-    w("bf", "end", "drop", 32)
-    w("opp", "end", "drop", 32, harmony=True)
+    def v(who, m, kind, i, harmony=False):
+        s.sing(who, [(t, ln, d + lift(kind, i)) for t, ln, d in m], at[kind] + i, harmony=harmony)
+    for who, m, kind, i in (("opp", tune(SLOW["dream"]), "intro", 8), ("bf", tune(SLOW["bed"]), "intro", 12),
+                            ("opp", VA, "verse", 0), ("bf", VA, "verse", 4), ("opp", VC, "verse", 8), ("bf", VD, "verse", 12),
+                            *[("opp" if i % 2 == 0 else "bf", bars((VB, VC)[i // 4], i % 4), "grin", i) for i in range(6)],
+                            *[("opp", [q for q in bars(VC, i % 4) if q[0] < 8], "grin", i) for i in (6, 7)],
+                            ("opp", H1, "drop1", 0), ("bf", H1, "drop1", 4), ("opp", H2, "drop1", 8), ("bf", H2, "drop1", 12),
+                            ("opp", R1, "drop", 0), ("bf", R2, "drop", 4), ("opp", VB, "drop", 8), ("bf", VC, "drop", 12),
+                            ("opp", tune(SLOW["cry"]), "drop", 16), ("bf", tune(SLOW["never"]), "drop", 20)):
+        v(who, m, kind, i)
+    for i in (6, 7):                                             # half a bar each
+        v("bf", [q for q in bars(VC, i % 4) if q[0] >= 8], "grin", i)
+    for i, m in ((24, H1), (28, H2)):                            # the last time: both at once
+        v("bf", m, "drop", i)
+        v("opp", below(m, CHORUS), "drop", i, harmony=True)
+    v("bf", [(0, 12, 12)], "drop", 32)
+    v("opp", [(0, 12, 7)], "drop", 32, harmony=True)
+    for n in range(8):                                           # the lyrics part
+        s.words("opp" if n < 4 else "bf", f"v{n + 1}", at["quiet"] + 2 * n)
 
     # ---- instruments
     low = lambda c: 28 + (E + c - 28) % 12                       # bass notes, E1 to D#2
@@ -199,7 +214,7 @@ def make(title="Voiles", folder="song-one"):
                 if kind == "outro" and i == 0:
                     s.add("tubular bell", b, 16, E - 12 + 7 - 7, .9)
                 continue
-            if kind == "quiet" and i == 11:
+            if kind == "quiet" and i == 19:
                 continue
             if kind == "drop" and i == 32:
                 s.chord_part("brass", b, 12, ch, 48, 1)
@@ -216,18 +231,22 @@ def make(title="Voiles", folder="song-one"):
                     s.add("music box", b + t, ln, E + 12 + d, .5)
                 s.chord_part("pad", b, 16, ch, 48, .5)
                 if i >= 4:
-                    s.chord_part("choir", b, 16, ch, 55, .35 + .05 * (i - 4))
+                    s.chord_part("choir", b, 16, ch, 55, .35 + .03 * (min(i, 15) - 4))
                 for k, q in enumerate((0, 1, 2, 1) * 2):
                     s.add("piano", b + 2 * k, 4, E - 12 + sorted(ch)[q], .4 + .1 * (k == 0))
                 for k, v in ((0, .9), (3, .5)):
                     s.add("heart", b + k, 2, 36, v)
                 if i % 2 == 0:
                     s.add("sub", b, 30, root, .6)
-                if i >= 8:
-                    s.chord_part("tremolo", b, 16, ch, 60 + 5 * (i - 8), .5 + .2 * (i - 8))
-                    for k in range(0, 16, (4, 2, 1)[i - 8]):
-                        s.add("snare", b + k, 1, 38, .25 + .2 * (i - 8) + k * .015)
-                        s.add("timpani", b + k, 1, root + 12, .4 + .2 * (i - 8))
+                if 8 <= i < 16:                                  # Marvin's half walks a little faster
+                    for k in range(0, 16, 4):
+                        s.add("pizzicato", b + k, 2, E + sorted(ch)[(0, 2, 1, 2)[k // 4]], .5)
+                        s.add("hat", b + k + 2, 1, 42, .35)
+                if i >= 16:
+                    s.chord_part("tremolo", b, 16, ch, 60 + 5 * (i - 16), .5 + .2 * (i - 16))
+                    for k in range(0, 16, (4, 2, 1)[i - 16]):
+                        s.add("snare", b + k, 1, 38, .25 + .2 * (i - 16) + k * .015)
+                        s.add("timpani", b + k, 1, root + 12, .4 + .2 * (i - 16))
                 continue
             # ---- full band
             big, slam, final = kind in ("drop1", "drop"), kind == "drop" and 16 <= i < 24, kind == "drop" and i >= 24
@@ -572,7 +591,7 @@ def atmosphere(s, total, beats):
         m = min(len(x), total - i)
         fx[i:i + m] += x[:m] * gain
 
-    for name, last in (("intro", 8), ("quiet", 11), ("outro", 5)):
+    for name, last in (("intro", 8), ("quiet", 19), ("outro", 5)):
         for i in range(0, last, 2):                             # slow breathing, close to the ear
             n = int(1.9 * bar * SR)
             q = np.arange(n) / n
@@ -581,8 +600,8 @@ def atmosphere(s, total, beats):
             put(beats[name] + i * bar, air, .5 if i % 4 else -.5, .07)
     put(beats["intro"] + 1.5 * bar, music.creak(1.6), -.7, .5)
     put(beats["intro"] + 5.2 * bar, music.creak(1.1), .8, .4)
-    put(beats["quiet"] + 3.5 * bar, music.knock(), .7, .6)
-    put(beats["quiet"] + 7.5 * bar, music.knock(), -.7, .8)
+    put(beats["quiet"] + 16.2 * bar, music.knock(), .7, .6)
+    put(beats["quiet"] + 17.2 * bar, music.knock(), -.7, .8)
     for name, n_bars, g in (("verse", 2, .8), ("grin", 1, .5), ("drop1", 2, 1), ("scare", 3, 1)):       # rising air into each big moment
         t1 = beats["drop"] - bar if name == "scare" else beats[name]
         n = int(n_bars * bar * SR)
@@ -624,6 +643,7 @@ def render(s):
         for ph in s.phrases:
             if ph["who"] == who and (who, ph["bar"]) not in sung:
                 runs[name] += [dict(t=(ph["bar"] * 16 + t) * STEP, len=ln * STEP, m=E + d, slots=ln, slot=t) for t, ln, d in ph["notes"]]
+        runs[name].sort(key=lambda n: n["t"])
         lines += [(who, name, [((bar * 16 + t) * STEP, ln * STEP * .96, E + d) for t, ln, d in notes], " ".join(syl).replace("- ", "")) for w, bar, syl, notes in s.lyrics if w == who]
     with Pool(4) as pool:
         a = pool.map_async(stem, [(k, v, total) for k, v in s.parts.items()], chunksize=1)
