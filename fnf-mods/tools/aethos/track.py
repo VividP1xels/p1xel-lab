@@ -290,19 +290,19 @@ def flt(x, kind, f, order=2):
     return sosfilt(butter(order, f, btype=kind, fs=SR, output="sos"), x, axis=0)
 
 
-def midi_file(parts, path):
+def midi_file(parts, path, programs=None):
     """One MIDI track per part; drums go on channel 10."""
     mf = mido.MidiFile(ticks_per_beat=96)
     head = mido.MidiTrack([mido.MetaMessage("set_tempo", tempo=mido.bpm2tempo(BPM), time=0)])
     mf.tracks.append(head)
     ch = 0
     for name, notes in parts.items():
-        drum = name in DRUMS
+        drum = programs[name] == "drums" if programs else name in DRUMS
         c = 9 if drum else ch
         if not drum:
             ch = ch + 1 if ch != 8 else 10
             ch = min(ch, 15)
-        tr = mido.MidiTrack([mido.MetaMessage("track_name", name=name, time=0), mido.Message("program_change", channel=c, program=16 if drum else PROGRAMS.get(name, 81), time=0)])
+        tr = mido.MidiTrack([mido.MetaMessage("track_name", name=name, time=0), mido.Message("program_change", channel=c, program=16 if drum else programs[name] if programs else PROGRAMS.get(name, 81), time=0)])
         ev = []
         for t, ln, k, vel in notes:
             ev += [(round(t * 24), 1, k, vel), (max(round(t * 24) + 1, round((t + ln) * 24)), 0, k, 0)]
