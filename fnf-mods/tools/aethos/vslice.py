@@ -56,8 +56,9 @@ def main():
                      "stage": STAGE, "noteStyle": "funkin", "ratings": {"easy": 3, "normal": 5, "hard": 7},
                      "previewStart": int(beats["grin"] * s.spb * 1000), "previewEnd": int(beats["grin"] * s.spb * 1000) + 15000},
         "generatedBy": "vslice.py", "timeChanges": [{"t": 0, "b": 0, "bpm": s.bpm, "bt": [4, 4, 4, 4]}]})
-    copy("images/scare.png", "images/aethos-scare.png")
-    copy("shaders/aethos-post.frag", "shaders/aethos-post.frag")
+    copy("images/aethos-scare.png", "images/aethos-scare.png")
+    for f in build.SHADERS:
+        copy(f"shaders/{f}.frag", f"shaders/{f}.frag")
     for cid, name in ((CHAR, "Wretched Jerald"), (PLAYER, "Marvin")):
         _, anims, (fx, fy), (cx, cy), _, _ = build.CAST[cid]
         w, h, ax, ay = json.load(open(os.path.join(build.PRIV, cid + ".json")))
@@ -84,17 +85,17 @@ def main():
     from PIL import ImageDraw, ImageFont
     f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 66)
     ImageDraw.Draw(t).text((215, 50), "WEEK 1", font=f, fill="#fff", anchor="mm")
-    t.save(p("images", "storymenu", "titles", "aethos.png"))
-    js(p("data", "levels", "aethos.json"), {"version": "1.0.0", "name": "WRETCHED JERALD", "titleAsset": "storymenu/titles/aethos",
+    t.save(p("images", "storymenu", "titles", "aethos-week-one.png"))
+    js(p("data", "levels", "aethos-week-one.json"), {"version": "1.0.0", "name": "WRETCHED JERALD", "titleAsset": "storymenu/titles/aethos-week-one",
                                             "props": [], "background": "#3A0A12", "visible": True, "songs": [SONG]})
     hx = open(os.path.join(build.HERE, "song.hxc"), encoding="utf-8").read()
-    for k, v in (("DROPONE", beats["drop1"]), ("GRIN", beats["grin"]), ("QUIET", beats["quiet"]), ("SCARE", beats["drop"] - 4), ("DROP", beats["drop"]), ("OUTRO", beats["outro"])):
+    for k, v in (("SONG", SONG), ("DROPONE", beats["drop1"]), ("GRIN", beats["grin"]), ("QUIET", beats["quiet"]), ("SCARE", beats["drop"] - 4), ("DROP", beats["drop"]), ("OUTRO", beats["outro"]), ("SLAM", beats["drop"] + 64), ("LAST", beats["drop"] + 96)):
         hx = hx.replace(f"__{k}__", str(v))
     assert not re.search(r"__[A-Z]+__", hx)
     build.write(p("scripts", "songs", SONG + ".hxc"), hx)
     Image.open(p("images", "icons", f"icon-{CHAR}.png")).crop((0, 0, 150, 150)).save(p("_polymod_icon.png"))
     js(p("_polymod_meta.json"), {"title": "Aethos (working title)", "description": "Test build: one song. " + build.CREDIT,
-                                 "contributors": [{"name": "Aethos team"}, {"name": "Credits to whoever made this", "role": "Puppet sprites"}, {"name": "Carrmay", "role": "Jeffy chromatic"}], "api_version": "0.8.0", "mod_version": "0.2.0", "license": "All rights reserved"})
+                                 "contributors": [{"name": "Aethos team"}, {"name": "Credits to whoever made this", "role": "Puppet sprites"}, {"name": "Carrmay", "role": "Jeffy chromatic"}], "api_version": "0.8.0", "mod_version": "0.3.0", "license": "All rights reserved"})
     copy("CREDITS.txt", "CREDITS.txt")
     # The game refuses mods whose api_version isn't for its own version (0.8 here). Unzip before installing: the folder goes in mods/.
     meta = json.load(open(p("_polymod_meta.json")))

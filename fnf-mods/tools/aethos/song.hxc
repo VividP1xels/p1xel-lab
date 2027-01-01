@@ -20,10 +20,19 @@ class SongOne extends Song
   var SCARE:Int = __SCARE__;
   var DROP:Int = __DROP__;
   var OUTRO:Int = __OUTRO__;
+  var SLAM:Int = __SLAM__;
+  var LAST:Int = __LAST__;
 
   var owner:Dynamic = null;
   var post:FlxRuntimeShader = null;
   var postFilter:Dynamic = null;
+  var roomShade:FlxRuntimeShader = null;
+  var dadShade:FlxRuntimeShader = null;
+  var bfShade:FlxRuntimeShader = null;
+  var fear:Float = 0;
+  var fearTo:Float = 0;
+  var shock:Float = 0;
+  var room:Dynamic = null;
   var amt:Float = 0;
   var pulse:Float = 0;
   var tape:Float = 0.55;
@@ -37,7 +46,7 @@ class SongOne extends Song
 
   function new()
   {
-    super('song-one');
+    super('__SONG__');
   }
 
   public override function onCountdownStart(event:CountdownScriptEvent):Void
@@ -49,7 +58,13 @@ class SongOne extends Song
       owner = ps;
       post = new FlxRuntimeShader(Assets.getText(Paths.frag('aethos-post')));
       postFilter = new ShaderFilter(post);
+      room = ps.currentStage.getNamedProp('room');
       redRoom = ps.currentStage.getNamedProp('room-red');
+      roomShade = new FlxRuntimeShader(Assets.getText(Paths.frag('aethos-room')));
+      if (room != null) room.shader = roomShade;
+      if (redRoom != null) redRoom.shader = roomShade;
+      dadShade = lightUp(ps.currentStage.getDad(), -1, 0);
+      bfShade = lightUp(ps.currentStage.getBoyfriend(), 1, 1);
 
       dark = new FlxSprite().makeGraphic(FlxG.width * 4, FlxG.height * 4, 0xFF000000);
       dark.scrollFactor.set(0, 0);
@@ -79,16 +94,33 @@ class SongOne extends Song
     pulse = 0;
     tape = 0.55;
     mood = 0;
+    fear = 0;
+    fearTo = 0;
+    shock = 0;
     setRed(false);
     sendPost(0);
     ps.camGame.filters = [postFilter];
+  }
+
+  // side: where the light comes from, -1 left or 1 right. warm: 0 window, 1 lamp
+  function lightUp(who:Dynamic, side:Float, warm:Float):FlxRuntimeShader
+  {
+    if (who == null) return null;
+    var s = new FlxRuntimeShader(Assets.getText(Paths.frag('aethos-puppet')));
+    s.setFloat('side', who.flipX ? -side : side);
+    s.setFloat('warm', warm);
+    s.setFloat('mood', 0);
+    s.setFloat('pulse', 0);
+    who.shader = s;
+    return s;
   }
 
   function setRed(on:Bool):Void
   {
     var stage = PlayState.instance.currentStage;
     red = on;
-    if (redRoom != null) redRoom.alpha = on ? 1 : 0;
+    if (redRoom != null) redRoom.visible = on;
+    if (room != null) room.visible = !on;
     if (stage.getDad() != null) stage.getDad().color = on ? 0xFFFFD8D0 : 0xFFFFFFFF;
     if (stage.getBoyfriend() != null) stage.getBoyfriend().color = on ? 0xFFFFD8D0 : 0xFFFFFFFF;
   }
@@ -100,6 +132,18 @@ class SongOne extends Song
     post.setFloat('pulse', pulse);
     post.setFloat('mood', mood);
     post.setFloat('tape', tape);
+    post.setFloat('fear', fear);
+    post.setFloat('shock', shock);
+    roomShade.setFloat('iTime', time);
+    roomShade.setFloat('mood', red ? 1 : 0);
+    roomShade.setFloat('pulse', pulse);
+    roomShade.setFloat('flick', Preferences.flashingLights ? 1 : 0);
+    for (s in [dadShade, bfShade])
+    {
+      if (s == null) continue;
+      s.setFloat('mood', mood);
+      s.setFloat('pulse', pulse);
+    }
   }
 
   public override function onGameOver(event:ScriptEvent):Void
@@ -132,6 +176,7 @@ class SongOne extends Song
     {
       ps.camGame.shake(0.008, 0.4);
       amt = 0.7;
+      shock = 1;
       setRed(true);
     }
     if (b >= DROP1 && b < QUIET)
@@ -143,8 +188,10 @@ class SongOne extends Song
     {
       setRed(false);
       tape = 1;
-      FlxTween.tween(dark, {alpha: 0.82}, 2);
+      fearTo = 1;
+      FlxTween.tween(dark, {alpha: 0.72}, 2);
     }
+    if (b >= QUIET && b < SCARE && b % 4 == 0) pulse = 0.7;
     if (b == SCARE)
     {
       face.visible = true;
@@ -159,7 +206,15 @@ class SongOne extends Song
       ps.camGame.shake(0.01, 0.5);
       amt = 1;
       tape = 0.7;
+      fear = 0;
+      fearTo = 0;
+      shock = 1;
       setRed(true);
+    }
+    if (b == SLAM || b == LAST)
+    {
+      shock = 1;
+      ps.camGame.shake(0.008, 0.4);
     }
     if (b == OUTRO)
     {
@@ -182,6 +237,8 @@ class SongOne extends Song
     if (ps == null || owner != ps || post == null) return;
     amt = Math.max(0, amt - event.elapsed * 3);
     pulse = Math.max(0, pulse - event.elapsed * 4);
+    shock = Math.max(0, shock - event.elapsed * 1.3);
+    fear += (fearTo - fear) * Math.min(1, event.elapsed * 1.2);
     mood += ((red ? 1 : 0) - mood) * Math.min(1, event.elapsed * 8);
     sendPost(Math.max(0, Conductor.instance.songPosition / 1000));
   }

@@ -11,8 +11,17 @@ var QUIET = __QUIET__;
 var SCARE = __SCARE__;
 var DROP = __DROP__;
 var OUTRO = __OUTRO__;
+var SLAM = __SLAM__;
+var LAST = __LAST__;
 
 var post = null;
+var roomShade = null;
+var dadShade = null;
+var bfShade = null;
+var fear:Float = 0;
+var fearTo:Float = 0;
+var shock:Float = 0;
+var room:FlxSprite;
 var amt:Float = 0;
 var pulse:Float = 0;
 var tape:Float = 0.55;
@@ -31,10 +40,23 @@ function postCreate() {
 		post.pulse = 0;
 		post.mood = 0;
 		post.tape = tape;
+		post.fear = 0;
+		post.shock = 0;
 		camGame.addShader(post);
 	}
+	room = stage.getSprite("room");
 	redRoom = stage.getSprite("room-red");
-	redRoom.alpha = 0;
+	redRoom.visible = false;
+	if (Options.gameplayShaders) {
+		roomShade = new CustomShader("aethos-room");
+		roomShade.iTime = 0;
+		roomShade.mood = 0;
+		roomShade.pulse = 0;
+		roomShade.flick = 0;
+		room.shader = redRoom.shader = roomShade;
+		dadShade = lightUp(dad, -1, 0);
+		bfShade = lightUp(boyfriend, 1, 1);
+	}
 	dark = new FlxSprite().makeGraphic(FlxG.width * 4, FlxG.height * 4, 0xFF000000);
 	dark.scrollFactor.set(0, 0);
 	dark.screenCenter();
@@ -44,11 +66,22 @@ function postCreate() {
 	camScare = new FlxCamera();
 	camScare.bgColor = 0x00000000;
 	FlxG.cameras.add(camScare, false);
-	face = new FlxSprite().loadGraphic(Paths.image("scare"));
+	face = new FlxSprite().loadGraphic(Paths.image("aethos-scare"));
 	face.cameras = [camScare];
 	face.screenCenter();
 	face.visible = false;
 	add(face);
+}
+
+// side: where the light comes from, -1 left or 1 right. warm: 0 window, 1 lamp
+function lightUp(who, side:Float, warm:Float) {
+	var s = new CustomShader("aethos-puppet");
+	s.side = who.flipX ? -side : side;
+	s.warm = warm;
+	s.mood = 0;
+	s.pulse = 0;
+	who.shader = s;
+	return s;
 }
 
 function bump(g:Float, h:Float) {
@@ -58,7 +91,8 @@ function bump(g:Float, h:Float) {
 
 function setRed(on:Bool) {
 	red = on;
-	redRoom.alpha = on ? 1 : 0;
+	redRoom.visible = on;
+	room.visible = !on;
 	dad.color = boyfriend.color = on ? 0xFFFFD8D0 : 0xFFFFFFFF;
 }
 
@@ -71,6 +105,7 @@ function beatHit(curBeat:Int) {
 	if (curBeat == DROP1) {
 		camGame.shake(0.008, 0.4);
 		amt = 0.7;
+		shock = 1;
 		setRed(true);
 	}
 	if (curBeat >= DROP1 && curBeat < QUIET) {
@@ -80,8 +115,10 @@ function beatHit(curBeat:Int) {
 	if (curBeat == QUIET) {
 		setRed(false);
 		tape = 1;
-		FlxTween.tween(dark, {alpha: 0.82}, 2);
+		fearTo = 1;
+		FlxTween.tween(dark, {alpha: 0.72}, 2);
 	}
+	if (curBeat >= QUIET && curBeat < SCARE && curBeat % 4 == 0) pulse = 0.7;
 	if (curBeat == SCARE) {
 		face.visible = true;
 		camScare.shake(0.012, 1.2);
@@ -94,7 +131,14 @@ function beatHit(curBeat:Int) {
 		camGame.shake(0.01, 0.5);
 		amt = 1;
 		tape = 0.7;
+		fear = 0;
+		fearTo = 0;
+		shock = 1;
 		setRed(true);
+	}
+	if (curBeat == SLAM || curBeat == LAST) {
+		shock = 1;
+		camGame.shake(0.008, 0.4);
 	}
 	if (curBeat == OUTRO) {
 		dark.alpha = 0;
@@ -120,6 +164,8 @@ function onDadHit(event) {
 function update(elapsed:Float) {
 	amt = Math.max(0, amt - elapsed * 3);
 	pulse = Math.max(0, pulse - elapsed * 4);
+	shock = Math.max(0, shock - elapsed * 1.3);
+	fear += (fearTo - fear) * Math.min(1, elapsed * 1.2);
 	mood += ((red ? 1 : 0) - mood) * Math.min(1, elapsed * 8);
 	if (post != null) {
 		post.iTime = Math.max(0, Conductor.songPosition / 1000);
@@ -127,5 +173,13 @@ function update(elapsed:Float) {
 		post.pulse = pulse;
 		post.mood = mood;
 		post.tape = tape;
+		post.fear = fear;
+		post.shock = shock;
+		roomShade.iTime = post.iTime;
+		roomShade.mood = red ? 1 : 0;
+		roomShade.pulse = pulse;
+		roomShade.flick = Options.flashingMenu ? 1 : 0;
+		dadShade.mood = bfShade.mood = mood;
+		dadShade.pulse = bfShade.pulse = pulse;
 	}
 }

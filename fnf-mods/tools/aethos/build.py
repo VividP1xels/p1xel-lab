@@ -33,7 +33,9 @@ Room furniture: free CC0 models from mint.gg (side table by James Ray Cock and s
 Instruments: MuseScore General soundfont (MIT licence)
 """
 TITLE = "Test Song"        # the real name goes here
-SONG, CHAR, PLAYER, STAGE = "song-one", "wretched-jerald", "marvin", "sml-house"
+SHADERS = ("aethos-post", "aethos-room", "aethos-puppet")
+# file names, never shown in the game. Mods share one big folder, so a plain "marvin" gets swapped for another mod's.
+SONG, CHAR, PLAYER, STAGE = "aethos-song-one", "aethos-wretched-jerald", "marvy-boi", "aethos-sml-house"
 SING = (("idle", "idle"), ("singLEFT", "left"), ("singDOWN", "down"), ("singUP", "up"), ("singRIGHT", "right"))
 MISS = tuple((f"sing{d}miss", "miss" + d.lower()) for d in ("LEFT", "DOWN", "UP", "RIGHT")) + tuple((d, "missdown") for d in ("firstDeath", "deathLoop", "deathConfirm"))
 # id: (puppet, animations, where the feet go, what the camera looks at, where the engine puts that side, bar colour)
@@ -110,7 +112,8 @@ def main():
         write(p("songs", SONG, "charts", d + ".json"), json.dumps(c, indent="\t"))
         print(d, "player notes", len(c["strumLines"][1]["notes"]))
     write(p("songs", SONG, "scripts", "song.hx"), SCRIPT.replace("__DROPONE__", str(b["drop1"])).replace("__GRIN__", str(b["grin"])).replace("__QUIET__", str(b["quiet"]))
-          .replace("__SCARE__", str(b["drop"] - 4)).replace("__DROP__", str(b["drop"])).replace("__OUTRO__", str(b["outro"])))
+          .replace("__SCARE__", str(b["drop"] - 4)).replace("__DROP__", str(b["drop"])).replace("__OUTRO__", str(b["outro"]))
+          .replace("__SLAM__", str(b["drop"] + 64)).replace("__LAST__", str(b["drop"] + 96)))
     if audio or not os.path.isdir(keep):
         inst, _, vox = track.render(s)
         track.save_ogg(inst, p("songs", SONG, "song", "Inst.ogg"), track.INST)
@@ -118,10 +121,11 @@ def main():
         for who, cid in (("jeffy", CHAR), ("marvin", PLAYER)):    # for vslice.py
             track.save_ogg(vox[who], os.path.join(PRIV, "voices", f"Voices-{cid}.ogg"), track.VOX)
     im = Image.open(os.path.join(PRIV, "art", "4.webp")).convert("RGB")
-    im.crop((0, 240, 1200, 915)).resize((1280, 720), Image.LANCZOS).save(p("images", "scare.png"), optimize=True)
-    write(p("shaders", "aethos-post.frag"), open(os.path.join(HERE, "aethos-post.frag")).read())
-    write(p("data", "weeks", "weeks", "aethos.xml"), '<!DOCTYPE codename-engine-week>\n<week name="WRETCHED JERALD" chars=",," sprite="week1" bgColor="#3A0A12">\n\t<song>' + SONG + '</song>\n</week>\n')
-    write(p("data", "config", "modpack.ini"), '[Common]\nNAME="Aethos (working title)"\nDESCRIPTION="Test build: one song. ' + CREDIT + '"\nAUTHOR=""\nVERSION="0.2.0"\nAPI_VERSION=3\n\n[Flags]\nDISABLE_WARNING_SCREEN=true\nDISABLE_LANGUAGES=true\n')
+    im.crop((0, 240, 1200, 915)).resize((1280, 720), Image.LANCZOS).save(p("images", "aethos-scare.png"), optimize=True)
+    for f in SHADERS:
+        write(p("shaders", f + ".frag"), open(os.path.join(HERE, f + ".frag")).read())
+    write(p("data", "weeks", "weeks", "aethos-week-one.xml"), '<!DOCTYPE codename-engine-week>\n<week name="WRETCHED JERALD" chars=",," sprite="week1" bgColor="#3A0A12">\n\t<song>' + SONG + '</song>\n</week>\n')
+    write(p("data", "config", "modpack.ini"), '[Common]\nNAME="Aethos (working title)"\nDESCRIPTION="Test build: one song. ' + CREDIT + '"\nAUTHOR=""\nVERSION="0.3.0"\nAPI_VERSION=3\n\n[Flags]\nDISABLE_WARNING_SCREEN=true\nDISABLE_LANGUAGES=true\n')
     write(p("CREDITS.txt"), CREDITS)
     out = os.path.join(PRIV, "Aethos-Test-Codename.zip")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:

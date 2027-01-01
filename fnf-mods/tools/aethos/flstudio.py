@@ -18,8 +18,9 @@ import track as T
 PRIV = os.path.dirname(T.VOICES)
 OUT = os.path.join(PRIV, "flstudio")
 NAMES = {"jeffy": "Jeffy", "marvin": "Marvin"}
-GROUPS = {"Kick": ["kick", "heart"], "Snare": ["snare"], "Hats and crash": ["hat", "crash"], "Bass": ["bass"], "Guitar": ["guitar"], "Piano": ["piano"],
-          "Choir": ["choir"], "Strings": ["strings", "low strings"], "Bells": ["music box", "tubular bell"], "Hits and arp": ["orchestra hit", "arp"], "Effects": ["effects"]}
+GROUPS = {"Kick": ["kick", "heart"], "Snare": ["snare"], "Cymbals": ["hat", "open hat", "crash", "ride"], "Bass": ["reese", "sub", "growl"], "Guitar": ["guitar"],
+          "Organ": ["organ"], "Synths": ["saws", "theremin"], "Piano": ["piano"], "Choir": ["choir"], "Strings": ["tremolo", "staccato", "low strings", "pizzicato"],
+          "Bells": ["music box", "tubular bell"], "Hits": ["hit", "timpani"], "Effects": ["effects"]}
 COLORS = [0x3A3AC8, 0x4A7AE0, 0x3FA9D8, 0x58B868, 0x7A5AC0, 0xC08A40, 0xB05898, 0x9A9A50, 0x60A0A0, 0x5060B0, 0x707070, 0x2020B0, 0x3070D0]
 
 

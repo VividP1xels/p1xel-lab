@@ -130,9 +130,9 @@ def build(who, png, xml, icon):
     for (n, im), b in sorted(zip(fr, boxes), key=lambda t: t[1][1] - t[1][3]):
         w, h = b[2] - b[0], b[3] - b[1]
         if x + w > 4096:
-            x, y, rh = 0, y + rh + 2, 0
+            x, y, rh = 0, y + rh + 12, 0
         pos.append((n, im, b, x, y))
-        x, rh = x + w + 2, max(rh, h)
+        x, rh = x + w + 12, max(rh, h)
     S = Image.new("RGBA", (4096, y + rh))
     X = ['<?xml version="1.0" encoding="utf-8"?>', f'<TextureAtlas imagePath="{os.path.basename(png)}">']
     for n, im, b, x, y in sorted(pos, key=lambda t: t[0]):
