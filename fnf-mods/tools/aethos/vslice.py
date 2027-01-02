@@ -74,10 +74,10 @@ def main():
             "animations": [{"name": n, "prefix": q + "0", "offsets": [0, 0], "frameRate": 12, "looped": False} for n, q in anims]})
     for f in [n for n, _ in build.LAYERS] + [n for n, _, _ in build.SHADOWS]:
         copy(f"images/stages/{STAGE}/{f}.png", f"images/stages/{STAGE}/{f}.png")
-    prop = lambda n, f, x, y, z, k=1: {"name": n, "assetPath": f"stages/{STAGE}/{f}", "position": [x, y], "zIndex": z, "scroll": [k, k],
-                                "scale": [1, 1], "isPixel": False, "danceEvery": 0, "animType": "sparrow", "animations": []}
+    prop = lambda n, f, x, y, z, k=1, big=1: {"name": n, "assetPath": f"stages/{STAGE}/{f}", "position": [x, y], "zIndex": z, "scroll": [k, k],
+                                "scale": [big, big], "isPixel": False, "danceEvery": 0, "animType": "sparrow", "animations": []}
     js(p("data", "stages", STAGE + ".json"), {
-        "version": "1.0.2", "name": "Piano", "cameraZoom": build.ZOOM, "props": [prop(n, n, *build.layer_at(k), i * 5, k) for i, (n, k) in enumerate(build.LAYERS)] + [prop(n, n, x, y, 20) for n, x, y in build.SHADOWS],
+        "version": "1.0.2", "name": "Piano", "cameraZoom": build.ZOOM, "props": [prop(n, n, *build.layer_at(k), i * 5, k, build.layer_scale(n)) for i, (n, k) in enumerate(build.LAYERS)] + [prop(n, n, x, y, 20) for n, x, y in build.SHADOWS],
         "characters": {"bf": {"position": list(build.CAST[PLAYER][2]), "zIndex": 300, "cameraOffsets": [-120, -110]},
                        "dad": {"position": list(build.CAST[CHAR][2]), "zIndex": 200, "cameraOffsets": [150, -110]},
                        "gf": {"position": [640, 800], "zIndex": 100, "cameraOffsets": [0, 0]}}})

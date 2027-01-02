@@ -59,6 +59,11 @@ def write(path, text):
         f.write(text)
 
 
+def layer_scale(name):
+    """The pictures have more pixels than the 2360 they cover, so they stay sharp on big screens."""
+    return round(2360 / Image.open(os.path.join(PRIV, "stage", name + ".png")).width, 6)
+
+
 def layer_at(scroll):
     """Where a slower layer goes so that everything lines up when the camera looks at VIEW."""
     return [round(a - (v - h) * (1 - scroll)) for a, v, h in zip(STAGE_AT, VIEW, (640, 360))]
@@ -93,7 +98,7 @@ def stage():
         rim = np.clip(np.minimum(np.minimum(x, 479 - x) / 40, np.minimum(y, 159 - y) / 14), 0, 1)
         Image.fromarray(np.dstack([np.zeros((160, 480, 3)), (1 - light).clip(0, 1) * rim * 245]).astype(np.uint8), "RGBA").save(p("images", "stages", STAGE, name + ".png"))
     sh = "\n".join(f'\t<sprite name="{n}" x="{x}" y="{y}" sprite="{n}"/>' for n, x, y in SHADOWS)
-    back = "\n".join('\t<sprite name="%s" x="%d" y="%d" sprite="%s" scroll="%s"/>' % (n, *layer_at(k), n, k) for n, k in LAYERS)
+    back = "\n".join('\t<sprite name="%s" x="%d" y="%d" sprite="%s" scroll="%s" scale="%s" updateHitbox="true"/>' % (n, *layer_at(k), n, k, layer_scale(n)) for n, k in LAYERS)
     write(p("data", "stages", STAGE + ".xml"), f"""<!DOCTYPE codename-engine-stage>
 <stage zoom="{ZOOM}" name="{STAGE}" folder="stages/{STAGE}/" startCamPosX="{VIEW[0]}" startCamPosY="{VIEW[1]}">
 {back}

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Mixes two backgrounds: the piano, horns and crystal of the first stand in front of the houses and sky of the second.
 
-mix_backgrounds.py PIANO.png HOUSES.png OUT.png [LAYERDIR STATIC]   (the sky is made from the plain static picture STATIC; LAYERDIR also gets sky, land and front as separate pictures)
-     (outlines below are traced for the 2000x1191 piano picture)
+mix_backgrounds.py PIANO.png HOUSES.png STATIC.png OUT.png LAYERDIR   (the sky is made from the plain static picture STATIC; LAYERDIR gets sky, land and front as separate pictures)
+     PIANO and HOUSES are the pictures enlarged to twice their size (enlarge.py); the outlines below are traced on the 2000x1191 piano picture
 """
 import sys
 
@@ -12,9 +12,11 @@ from PIL import Image, ImageDraw
 
 A = np.array(Image.open(sys.argv[1]).convert("RGB")).astype(np.float32) / 255
 B = np.array(Image.open(sys.argv[2]).convert("RGB")).astype(np.float32) / 255
-H, W = A.shape[:2]
+K = 2                                                             # how much bigger the pictures are than the traced ones
+H, W = A.shape[0] // K, A.shape[1] // K
+LAYER_W, SKY = 3200, (2360, 1405)                                 # sizes of the separate pictures
 SCALE, OX, OY = 1.06, 389, 72                                     # how big the houses are and where they stand
-Y, X = np.mgrid[0:H, 0:W].astype(np.float32)
+Y, X = (np.mgrid[0:H * K, 0:W * K].astype(np.float32) + .5) / K - .5
 
 
 def area(*polys, holes=()):
@@ -23,7 +25,7 @@ def area(*polys, holes=()):
     for ps, f in ((polys, 255), (holes, 0)):
         for p in ps:
             d.polygon([(x * 4 + 2, y * 4 + 2) for x, y in p], fill=f)
-    return np.asarray(m.resize((W, H), Image.BOX)).astype(np.float32) / 255
+    return np.asarray(m.resize((W * K, H * K), Image.BOX)).astype(np.float32) / 255
 
 
 HORN_L = [(564, 131), (557, 147), (530, 197), (512, 235), (502, 280), (492, 325), (484, 370), (481, 402), (495, 395), (520, 374), (537, 357), (525, 385), (515, 410), (507, 438), (490, 444), (482, 452), (484, 490),
@@ -51,23 +53,9 @@ clean = np.where(solid[..., None] > .5, A, clean)
 gap = area([(950, 1052), (1042, 1052), (1032, H), (966, H)]) * np.clip((white - .30) / .5, 0, 1)   # the white void between the arms is sky too
 alpha = alpha * (1 - gap[..., None])
 
-# the second picture, in place; its static sky carries on past its own edges
-M = np.float32([[SCALE, 0, OX], [0, SCALE, OY]])
-back = cv2.warpAffine(B, M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101)
-# (pieces of the same static, taken from elsewhere in it, so no mirrored pattern shows)
-big = cv2.resize(B[:262], None, fx=SCALE, fy=SCALE, interpolation=cv2.INTER_CUBIC)
-bh, bw = big.shape[:2]
-def patch(x0, y0, x1, y1, fx, fy, soft=26):
-    m = np.clip(np.minimum(np.minimum(X - x0, x1 - X) if x0 > 0 and x1 < W else (x1 - X if x0 <= 0 else X - x0), y1 - Y) / soft, 0, 1)[..., None]
-    ys, xs = np.arange(H) - y0 + fy, np.arange(W) - x0 + fx
-    tile = big[np.clip(ys, 0, bh - 1)][:, xs % bw]
-    return m, tile
-dots = np.random.default_rng(1).random((H // 2 + 1, W // 2 + 1)).repeat(2, 0).repeat(2, 1)[:H, :W, None]
-for box in ((0, 1000, W, H + 30, 200, 20), (0, 0, W, 104, 371, 150), (0, 60, OX + 26, 330, 540, 0), (OX + 999 * SCALE - 26, 60, W, 330, 130, 0)):
-    m, t = patch(*map(int, box))
-    lo = np.clip((Y - box[1]) / 26, 0, 1)[..., None] if box[1] else 1.
-    mix = (m * lo > dots)                                         # swapped grain by grain, so the join stays as noisy as the rest
-    back = np.where(((Y >= box[1]) & (Y < box[3]))[..., None], np.where(mix, t, back), back)
+# the second picture, in place
+M = np.float32([[SCALE, 0, OX * K], [0, SCALE, OY * K]])
+back = cv2.warpAffine(B, M, (W * K, H * K), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101)
 LINE = [(0, 288), (65, 288), (130, 270), (158, 283), (235, 279), (270, 277), (276, 300), (290, 283), (392, 283), (412, 322), (437, 325), (495, 385), (560, 395), (600, 402), (650, 385), (636, 350), (712, 328), (735, 333), (790, 312), (875, 304),
         (993, 330), (975, 352), (999, 360)]
 land = area([(x * SCALE + OX, y * SCALE + OY) for x, y in LINE] + [(W, 440), (W, H), (0, H), (0, 377)])[..., None]
@@ -75,34 +63,40 @@ land = area([(x * SCALE + OX, y * SCALE + OY) for x, y in LINE] + [(W, 440), (W,
 land = land * (Y < 1000)[..., None]
 
 # one light for both: the pink glow of the first picture sits on the horizon behind the houses and tints them
-u, v = (X - 985) / W, (Y - 470) / H
-glow = (np.exp(-np.abs(v) / .17) * np.exp(-(u / .30) ** 2))[..., None]
-lum = back @ np.array([.3, .59, .11], np.float32)
-if len(sys.argv) > 5:                                             # the plain static picture, laid out in overlapping tiles
-    st = cv2.cvtColor(cv2.imread(sys.argv[5]), cv2.COLOR_BGR2GRAY).astype(np.float32) / 255
-    st = cv2.resize(st, None, fx=1.06, fy=1.06, interpolation=cv2.INTER_CUBIC)[6:-6, 6:-6]
+u = (X - 985) / W
+
+
+def make_sky(w, h):
+    """The plain static picture dot for dot (never stretched, so it stays sharp), in overlapping tiles."""
+    st = cv2.cvtColor(cv2.imread(sys.argv[3]), cv2.COLOR_BGR2GRAY).astype(np.float32)[6:-6, 6:-6] / 255
+    st = np.clip((st - st.mean()) * 1.10 + st.mean(), 0, 1)
     th, tw = st.shape
-    full, pick = np.zeros((H, W), np.float32), np.random.default_rng(7)
-    for j, y0 in enumerate(range(0, H, th - 40)):
-        for i, x0 in enumerate(range(0, W, tw - 40)):
-            t = st[:, ::-1] if (i + j) % 2 else st
-            t = t[:H - y0, :W - x0]
-            h, w = t.shape
-            m = np.minimum(np.clip((np.arange(w) + 1) / 40, 0, 1)[None] if x0 else 1, np.clip((np.arange(h) + 1) / 40, 0, 1)[:, None] if y0 else 1)
-            full[y0:y0 + h, x0:x0 + w] = np.where(pick.random((h, w)) < m, t, full[y0:y0 + h, x0:x0 + w])
-    lum = full * 1.06
-sky = np.clip(lum[..., None] * 1.18 - .03, 0, 1) * np.array([1.0, .48, .78]) * (.62 + .50 * np.clip(Y / 420, 0, 1))[..., None]
-sky = 1 - (1 - np.clip(sky, 0, 1)) * (1 - glow * np.array([.95, .34, .74]))
+    full, pick = np.zeros((h, w), np.float32), np.random.default_rng(7)
+    for j, y0 in enumerate(range(0, h, th - 40)):
+        for i, x0 in enumerate(range(0, w, tw - 40)):
+            t = (st[:, ::-1] if (i + j) % 2 else st)[:h - y0, :w - x0]
+            m = np.minimum(np.clip((np.arange(t.shape[1]) + 1) / 40, 0, 1)[None] if x0 else 1, np.clip((np.arange(t.shape[0]) + 1) / 40, 0, 1)[:, None] if y0 else 1)
+            full[y0:y0 + t.shape[0], x0:x0 + t.shape[1]] = np.where(pick.random(t.shape) < m, t, full[y0:y0 + t.shape[0], x0:x0 + t.shape[1]])
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32) * W / w
+    glow = (np.exp(-np.abs(y - 470) / H / .17) * np.exp(-((x - 985) / W / .30) ** 2))[..., None]
+    c = np.clip(full[..., None] * 1.25 - .03, 0, 1) * np.array([1.0, .48, .78]) * (.62 + .50 * np.clip(y / 420, 0, 1))[..., None]
+    return 1 - (1 - np.clip(c, 0, 1)) * (1 - glow * np.array([.95, .34, .74]))
+
+
 r, g, b = back[..., 0], back[..., 1], back[..., 2]
 ground = np.stack([r * 1.24, g * .74, b * .80 + r * .20], -1)
 ground = np.clip(ground, 0, 1) ** 1.22 * 1.06
 near = np.clip((Y - 560) / 110, 0, 1)[..., None] * np.exp(-(u / .16) ** 2)[..., None]
 ground = ground * (1 + .55 * near * np.array([1, .2, 1.1]))       # the piano's own glow on the dirt right behind it
-if len(sys.argv) > 4:
-    for name, c, m in (("sky", sky, None), ("land", ground, land), ("front", clean, alpha)):
-        q = np.clip(c, 0, 1) if m is None else np.dstack([np.clip(c, 0, 1) * (m > .004), m])
-        Image.fromarray((q * 255 + .5).astype("uint8")).resize((2360, 1405), Image.LANCZOS).save(f"{sys.argv[4]}/{name}.png")
-back = sky * (1 - land) + ground * land
-
-out = back * (1 - alpha) + clean * alpha
-Image.fromarray((np.clip(out, 0, 1) * 255 + .5).astype("uint8")).save(sys.argv[3])
+small = (LAYER_W, round(LAYER_W * SKY[1] / SKY[0]))
+save = lambda a, f: Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype("uint8")).save(f)
+sky = make_sky(*SKY)
+save(sky, sys.argv[5] + "/sky.png")
+out = cv2.resize(sky, small, interpolation=cv2.INTER_NEAREST)
+for name, c, m in (("land", ground, land), ("front", clean, alpha)):
+    q = cv2.resize(np.dstack([np.clip(c, 0, 1) * m, m]).astype(np.float32), small, interpolation=cv2.INTER_AREA)      # colours weighed by how solid they are: no dark rims
+    for size, much in ((1.2, .45), (5, .25)):                     # crisper lines, then a little more depth in the brushwork
+        q[..., :3] = np.clip(q[..., :3] + much * (q[..., :3] - cv2.GaussianBlur(q[..., :3], (0, 0), size)) * (q[..., 3:] > .98), 0, 1)
+    out = out * (1 - q[..., 3:]) + q[..., :3]
+    save(np.dstack([q[..., :3] / np.maximum(q[..., 3:], 1e-4) * (q[..., 3:] > .004), q[..., 3]]), f"{sys.argv[5]}/{name}.png")
+save(out, sys.argv[4])
