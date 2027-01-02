@@ -1,6 +1,7 @@
 """The puppet sprites. The sheets came without their XML, so every animation follows
 the artist's own GIFs: same frames, same order, same positions. Nothing is redrawn,
-reordered or added; frames are only cut from the bigger sheet and resized."""
+reordered or added; frames are only cut from the bigger sheet and resized.
+Positions are measured on the sheet itself, the pixels come from its enlarged copy (puppets_big.py)."""
 import os
 
 import numpy as np
@@ -30,6 +31,32 @@ def cut(n):
         if size[i] >= 800:
             out.append(np.dstack([rgb[y, x], 255 * alpha[y, x] * (lab[y, x] == i)]))
     return out
+
+
+def cut_big(n):
+    """The same cut-outs from the sheet's four times bigger copy."""
+    al = np.array(Image.open(f"{ART}/{n}.webp").convert("RGBA"))[..., 3]
+    a = np.array(Image.open(f"{ART}-big/{n}.png")).astype(np.float32)
+    lab, _ = ndimage.label(al > 60, np.ones((3, 3)))
+    size, out = np.bincount(lab.ravel()), []
+    for i, (y, x) in enumerate(ndimage.find_objects(lab), 1):
+        if size[i] >= 800:
+            mine = ndimage.binary_dilation(lab[y, x] == i) & np.isin(lab[y, x], (0, i))
+            f = a[y.start * 4:y.stop * 4, x.start * 4:x.stop * 4].copy()
+            f[..., 3] *= mine.repeat(4, 0).repeat(4, 1)
+            out.append(f)
+    return out
+
+
+def fit(f, like):
+    """A big cut-out at the size of the frame it stands in for, with a little extra crispness."""
+    h, w = like.shape[:2]
+    pm = np.dstack([f[..., :3] * f[..., 3:] / 255, f[..., 3]])
+    b = np.dstack([np.asarray(Image.fromarray(pm[..., i]).resize((w, h), Image.HAMMING)) for i in range(4)])
+    al = b[..., 3:].clip(0, 255)
+    c = b[..., :3] * 255 / np.maximum(al, 1)
+    c = c + .5 * (c - ndimage.gaussian_filter(c, (1.2, 1.2, 0))) * (al > 250)
+    return np.dstack([c, al]).clip(0, 255)
 
 
 def grow(f, k):
@@ -107,7 +134,7 @@ def pose(seq, sprites, who):
 
 def build(who, png, xml, icon):
     """Writes the sheet and icon. Returns frame width and height and the spot between the feet."""
-    sprites, fr, off = cut(who["sheet"]), [], []
+    sprites, sharp, fr, off = cut(who["sheet"]), cut_big(who["sheet"]), [], []
     seqs = {k: follow(g, sprites) for k, g in who["gifs"].items()}
     for k, ids in who["stills"].items():
         seqs[k] = [(j, 0, 0) for j in ids]
@@ -116,8 +143,8 @@ def build(who, png, xml, icon):
             seqs[k] = [(j, -x, sprites[j].shape[0] - y) for j, (x, y) in zip(ids, t)]
     for k, seq in seqs.items():
         fs, pts = pose(seq, sprites, who)
-        for i, (f, at) in enumerate(zip(fs, pts)):
-            fr.append((f"{k}{i:04d}", Image.fromarray(f.astype(np.uint8), "RGBA")))
+        for i, (f, at, (j, _, _)) in enumerate(zip(fs, pts, seq)):
+            fr.append((f"{k}{i:04d}", Image.fromarray(fit(sharp[j], f).astype(np.uint8), "RGBA")))
             off.append(at)
             if k == "idle":
                 rest, spot = f, at
