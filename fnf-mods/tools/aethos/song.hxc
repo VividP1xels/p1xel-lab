@@ -38,19 +38,17 @@ class SongOne extends Song
   var owner:Dynamic = null;
   var post:FlxRuntimeShader = null;
   var postFilter:Dynamic = null;
-  var roomShade:FlxRuntimeShader = null;
+  var layerShades:Array<Dynamic> = [];
   var dadShade:FlxRuntimeShader = null;
   var bfShade:FlxRuntimeShader = null;
   var fear:Float = 0;
   var fearTo:Float = 0;
   var shock:Float = 0;
-  var room:Dynamic = null;
   var amt:Float = 0;
   var pulse:Float = 0;
   var tape:Float = 0.55;
   var mood:Float = 0;
   var red:Bool = false;
-  var redRoom:Dynamic = null;
   var dark:FlxSprite = null;
   var face:FlxSprite = null;
   var camScare:FlxCamera = null;
@@ -70,13 +68,18 @@ class SongOne extends Song
       owner = ps;
       post = new FlxRuntimeShader(Assets.getText(Paths.frag('aethos-post')));
       postFilter = new ShaderFilter(post);
-      room = ps.currentStage.getNamedProp('room');
-      redRoom = ps.currentStage.getNamedProp('room-red');
-      roomShade = new FlxRuntimeShader(Assets.getText(Paths.frag('aethos-room')));
-      if (room != null) room.shader = roomShade;
-      if (redRoom != null) redRoom.shader = roomShade;
-      dadShade = lightUp(ps.currentStage.getDad(), -1, 0);
-      bfShade = lightUp(ps.currentStage.getBoyfriend(), 1, 1);
+      layerShades = [];
+      var names = ['sky', 'land', 'front'];
+      for (i in 0...3)
+      {
+        var s = new FlxRuntimeShader(Assets.getText(Paths.frag('aethos-room')));
+        s.setFloat('part', i);
+        var layer = ps.currentStage.getNamedProp(names[i]);
+        if (layer != null) layer.shader = s;
+        layerShades.push(s);
+      }
+      dadShade = lightUp(ps.currentStage.getDad(), 1, 0);
+      bfShade = lightUp(ps.currentStage.getBoyfriend(), -1, 1);
 
       dark = new FlxSprite().makeGraphic(FlxG.width * 4, FlxG.height * 4, 0xFF000000);
       dark.scrollFactor.set(0, 0);
@@ -132,7 +135,7 @@ class SongOne extends Song
     ps.camGame.filters = [postFilter];
   }
 
-  // side: where the light comes from, -1 left or 1 right. warm: 0 window, 1 lamp
+  // side: where the light comes from, -1 left or 1 right. warm: 0 pink, 1 redder
   function lightUp(who:Dynamic, side:Float, warm:Float):FlxRuntimeShader
   {
     if (who == null) return null;
@@ -194,8 +197,6 @@ class SongOne extends Song
   {
     var stage = PlayState.instance.currentStage;
     red = on;
-    if (redRoom != null) redRoom.visible = on;
-    if (room != null) room.visible = !on;
     if (stage.getDad() != null) stage.getDad().color = on ? 0xFFFFD8D0 : 0xFFFFFFFF;
     if (stage.getBoyfriend() != null) stage.getBoyfriend().color = on ? 0xFFFFD8D0 : 0xFFFFFFFF;
   }
@@ -209,10 +210,13 @@ class SongOne extends Song
     post.setFloat('tape', tape);
     post.setFloat('fear', fear);
     post.setFloat('shock', shock);
-    roomShade.setFloat('iTime', time);
-    roomShade.setFloat('mood', red ? 1 : 0);
-    roomShade.setFloat('pulse', pulse);
-    roomShade.setFloat('flick', Preferences.flashingLights ? 1 : 0);
+    for (s in layerShades)
+    {
+      s.setFloat('iTime', time);
+      s.setFloat('mood', mood);
+      s.setFloat('pulse', pulse);
+      s.setFloat('flick', Preferences.flashingLights ? 1 : 0);
+    }
     for (s in [dadShade, bfShade])
     {
       if (s == null) continue;
@@ -265,7 +269,7 @@ class SongOne extends Song
     if (b >= 64 && b < VERSE && b % 4 == 0) pulse = 0.6;
     if (b > VERSE && b < GRIN && b % 16 == 14)
     {
-      // the lamp stutters
+      // the light stutters
       dark.alpha = 0.55;
       FlxTween.tween(dark, {alpha: 0}, 0.35);
     }

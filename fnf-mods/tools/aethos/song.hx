@@ -27,19 +27,17 @@ var title:FlxText;
 var titleSmall:FlxText;
 
 var post = null;
-var roomShade = null;
+var layerShades = [];
 var dadShade = null;
 var bfShade = null;
 var fear:Float = 0;
 var fearTo:Float = 0;
 var shock:Float = 0;
-var room:FlxSprite;
 var amt:Float = 0;
 var pulse:Float = 0;
 var tape:Float = 0.55;
 var mood:Float = 0;
 var red = false;
-var redRoom:FlxSprite;
 var dark:FlxSprite;
 var face:FlxSprite;
 var camScare:FlxCamera;
@@ -56,18 +54,20 @@ function postCreate() {
 		post.shock = 0;
 		camGame.addShader(post);
 	}
-	room = stage.getSprite("room");
-	redRoom = stage.getSprite("room-red");
-	redRoom.visible = false;
 	if (Options.gameplayShaders) {
-		roomShade = new CustomShader("aethos-room");
-		roomShade.iTime = 0;
-		roomShade.mood = 0;
-		roomShade.pulse = 0;
-		roomShade.flick = 0;
-		room.shader = redRoom.shader = roomShade;
-		dadShade = lightUp(dad, -1, 0);
-		bfShade = lightUp(boyfriend, 1, 1);
+		var names = ["sky", "land", "front"];
+		for (i in 0...3) {
+			var s = new CustomShader("aethos-room");
+			s.part = i;
+			s.iTime = 0;
+			s.mood = 0;
+			s.pulse = 0;
+			s.flick = 0;
+			stage.getSprite(names[i]).shader = s;
+			layerShades.push(s);
+		}
+		dadShade = lightUp(dad, 1, 0);
+		bfShade = lightUp(boyfriend, -1, 1);
 	}
 	dark = new FlxSprite().makeGraphic(FlxG.width * 4, FlxG.height * 4, 0xFF000000);
 	dark.scrollFactor.set(0, 0);
@@ -132,7 +132,7 @@ function lyrics(ms) {
 	if (wordsLit.text != sung) wordsLit.text = sung;
 }
 
-// side: where the light comes from, -1 left or 1 right. warm: 0 window, 1 lamp
+// side: where the light comes from, -1 left or 1 right. warm: 0 pink, 1 redder
 function lightUp(who, side:Float, warm:Float) {
 	var s = new CustomShader("aethos-puppet");
 	s.side = who.flipX ? -side : side;
@@ -150,8 +150,6 @@ function bump(g:Float, h:Float) {
 
 function setRed(on:Bool) {
 	red = on;
-	redRoom.visible = on;
-	room.visible = !on;
 	dad.color = boyfriend.color = on ? 0xFFFFD8D0 : 0xFFFFFFFF;
 }
 
@@ -176,7 +174,7 @@ function beatHit(curBeat:Int) {
 	}
 	if (curBeat >= 64 && curBeat < VERSE && curBeat % 4 == 0) pulse = 0.6;
 	if (curBeat > VERSE && curBeat < GRIN && curBeat % 16 == 14) {
-		// the lamp stutters
+		// the light stutters
 		dark.alpha = 0.55;
 		FlxTween.tween(dark, {alpha: 0}, 0.35);
 	}
@@ -254,10 +252,12 @@ function update(elapsed:Float) {
 		post.tape = tape;
 		post.fear = fear;
 		post.shock = shock;
-		roomShade.iTime = post.iTime;
-		roomShade.mood = red ? 1 : 0;
-		roomShade.pulse = pulse;
-		roomShade.flick = Options.flashingMenu ? 1 : 0;
+		for (s in layerShades) {
+			s.iTime = post.iTime;
+			s.mood = mood;
+			s.pulse = pulse;
+			s.flick = Options.flashingMenu ? 1 : 0;
+		}
 		dadShade.mood = bfShade.mood = mood;
 		dadShade.pulse = bfShade.pulse = pulse;
 	}

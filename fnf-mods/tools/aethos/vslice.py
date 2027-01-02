@@ -72,14 +72,14 @@ def main():
             "scale": 1.0, "singTime": 8.0, "startingAnimation": "idle", "healthIcon": {"id": cid, "flipX": me},
             "offsets": [w // 2 - ax, h - ay], "cameraOffsets": [cx - sx - (fx - ax + w // 2), cy - sy - (fy - ay + h // 2)],
             "animations": [{"name": n, "prefix": q + "0", "offsets": [0, 0], "frameRate": 12, "looped": False} for n, q in anims]})
-    for f in ("room", "room-red", "shadow"):
+    for f in [n for n, _ in build.LAYERS] + ["shadow"]:
         copy(f"images/stages/{STAGE}/{f}.png", f"images/stages/{STAGE}/{f}.png")
-    prop = lambda n, f, x, y, z: {"name": n, "assetPath": f"stages/{STAGE}/{f}", "position": [x, y], "zIndex": z, "scroll": [1, 1],
+    prop = lambda n, f, x, y, z, k=1: {"name": n, "assetPath": f"stages/{STAGE}/{f}", "position": [x, y], "zIndex": z, "scroll": [k, k],
                                 "scale": [1, 1], "isPixel": False, "danceEvery": 0, "animType": "sparrow", "animations": []}
     js(p("data", "stages", STAGE + ".json"), {
-        "version": "1.0.2", "name": "SML House", "cameraZoom": .85, "props": [prop("room", "room", -660, -420, 0), prop("room-red", "room-red", -660, -420, 10)] + [prop(n, "shadow", x, y, 20) for n, x, y in build.SHADOWS],
-        "characters": {"bf": {"position": [985, 862], "zIndex": 300, "cameraOffsets": [-120, -110]},
-                       "dad": {"position": [305, 862], "zIndex": 200, "cameraOffsets": [150, -110]},
+        "version": "1.0.2", "name": "Piano", "cameraZoom": build.ZOOM, "props": [prop(n, n, *build.layer_at(k), i * 5, k) for i, (n, k) in enumerate(build.LAYERS)] + [prop(n, "shadow", x, y, 20) for n, x, y in build.SHADOWS],
+        "characters": {"bf": {"position": list(build.CAST[PLAYER][2]), "zIndex": 300, "cameraOffsets": [-120, -110]},
+                       "dad": {"position": list(build.CAST[CHAR][2]), "zIndex": 200, "cameraOffsets": [150, -110]},
                        "gf": {"position": [640, 800], "zIndex": 100, "cameraOffsets": [0, 0]}}})
     t = Image.new("RGBA", (430, 100))
     from PIL import ImageDraw, ImageFont
@@ -95,7 +95,7 @@ def main():
     build.write(p("scripts", "songs", SONG + ".hxc"), hx)
     Image.open(p("images", "icons", f"icon-{CHAR}.png")).crop((0, 0, 150, 150)).save(p("_polymod_icon.png"))
     js(p("_polymod_meta.json"), {"title": "Aethos (working title)", "description": "Test build: one song. " + build.CREDIT,
-                                 "contributors": [{"name": "Aethos team"}, {"name": "Credits to whoever made this", "role": "Puppet sprites"}, {"name": "Carrmay", "role": "Jeffy chromatic"}], "api_version": "0.8.0", "mod_version": "0.4.0", "license": "All rights reserved"})
+                                 "contributors": [{"name": "Aethos team"}, {"name": "Credits to whoever made this", "role": "Puppet sprites"}, {"name": "Credits to whoever made them", "role": "Backgrounds"}, {"name": "Carrmay", "role": "Jeffy chromatic"}], "api_version": "0.8.0", "mod_version": "0.5.0", "license": "All rights reserved"})
     copy("CREDITS.txt", "CREDITS.txt")
     # The game refuses mods whose api_version isn't for its own version (0.8 here). Unzip before installing: the folder goes in mods/.
     meta = json.load(open(p("_polymod_meta.json")))

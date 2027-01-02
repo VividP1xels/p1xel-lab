@@ -29,7 +29,7 @@ CREDITS = CREDIT + """
 Jeffy voice chromatic: Carrmay
 Marvin voice chromatics: the SML Movie Resurgence DWP pack (no FX) and the Endless Aethos V2 DWP pack (ending)
 Inspired by Endless Aethos and Infinite Irida
-Room furniture: free CC0 models from mint.gg (side table by James Ray Cock and shelf by Ulan Cabanilla, Poly Haven)
+Background: two artists' backgrounds mixed together, credits to whoever made them
 Instruments: MuseScore General and FluidR3 soundfonts (MIT licence)
 Drums: Forzee Stereo Drumkit, from Hydrogen (GPL)
 Word shaping: espeak-ng and mbrola
@@ -37,13 +37,15 @@ Word shaping: espeak-ng and mbrola
 TITLE = "Voiles"
 SHADERS = ("aethos-post", "aethos-room", "aethos-puppet")
 # file names, never shown in the game. Mods share one big folder, so a plain "marvin" gets swapped for another mod's.
-SONG, CHAR, PLAYER, STAGE = "aethos-voiles", "aethos-wretched-jerald", "marvy-boi", "aethos-sml-house"
+SONG, CHAR, PLAYER, STAGE = "aethos-voiles", "aethos-wretched-jerald", "marvy-boi", "aethos-piano"
 SING = (("idle", "idle"), ("singLEFT", "left"), ("singDOWN", "down"), ("singUP", "up"), ("singRIGHT", "right"))
 MISS = tuple((f"sing{d}miss", "miss" + d.lower()) for d in ("LEFT", "DOWN", "UP", "RIGHT")) + tuple((d, "missdown") for d in ("firstDeath", "deathLoop", "deathConfirm"))
 # id: (puppet, animations, where the feet go, what the camera looks at, where the engine puts that side, bar colour)
-SHADOWS = (("shadow-dad", 65, 824), ("shadow-bf", 775, 828))
-CAST = {CHAR: (puppets.JERALD, SING, (305, 862), (480, 500), (100, 100), "B0202C"),
-        PLAYER: (puppets.MARVIN, SING + MISS, (985, 862), (850, 530), (770, 100), "C8553A")}
+SHADOWS = (("shadow-dad", 18, 838), ("shadow-bf", 820, 842))
+# the background, back to front: (name, scroll speed). It was drawn 2360 wide with its top left corner at STAGE_AT, seen from VIEW.
+LAYERS, STAGE_AT, VIEW, ZOOM = (("sky", .80), ("land", .90), ("front", 1)), (-535, 18), (645, 742), .64
+CAST = {CHAR: (puppets.JERALD, SING, (258, 876), (560, 735), (100, 100), "B0202C"),
+        PLAYER: (puppets.MARVIN, SING + MISS, (1030, 876), (730, 745), (770, 100), "C8553A")}
 
 
 def p(*a):
@@ -55,6 +57,11 @@ def p(*a):
 def write(path, text):
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
+
+
+def layer_at(scroll):
+    """Where a slower layer goes so that everything lines up when the camera looks at VIEW."""
+    return [round(a - (v - h) * (1 - scroll)) for a, v, h in zip(STAGE_AT, VIEW, (640, 360))]
 
 
 def character(cid):
@@ -73,18 +80,18 @@ def character(cid):
 
 
 def stage():
-    """The SML House living room, rendered by room.py into aethos-private/room: lamp light and red."""
-    for look, name in (("night", "room"), ("red", "room-red")):
-        im = Image.open(os.path.join(PRIV, "room", look + ".png")).convert("RGB").resize((2600, 1500), Image.LANCZOS)
-        im.save(p("images", "stages", STAGE, name + ".png"), optimize=True)
+    """The piano in front of the two houses: layers made by mix_backgrounds.py into aethos-private/stage."""
+    for n, _ in LAYERS:
+        im = Image.open(os.path.join(PRIV, "stage", n + ".png"))
+        im.save(p("images", "stages", STAGE, n + ".png"))
     y, x = np.mgrid[-1:1:60j, -1:1:400j]                          # soft shadow under each puppet
     a = np.clip(1 - np.hypot(x, y), 0, 1) ** 1.3 * 215
     Image.fromarray(np.dstack([np.zeros((60, 400, 3)), a]).astype(np.uint8), "RGBA").save(p("images", "stages", STAGE, "shadow.png"))
     sh = "\n".join(f'\t<sprite name="{n}" x="{x}" y="{y}" sprite="shadow"/>' for n, x, y in SHADOWS)
+    back = "\n".join('\t<sprite name="%s" x="%d" y="%d" sprite="%s" scroll="%s"/>' % (n, *layer_at(k), n, k) for n, k in LAYERS)
     write(p("data", "stages", STAGE + ".xml"), f"""<!DOCTYPE codename-engine-stage>
-<stage zoom="0.85" name="{STAGE}" folder="stages/{STAGE}/" startCamPosX="640" startCamPosY="450">
-	<sprite name="room" x="-660" y="-420" sprite="room"/>
-	<sprite name="room-red" x="-660" y="-420" sprite="room-red"/>
+<stage zoom="{ZOOM}" name="{STAGE}" folder="stages/{STAGE}/" startCamPosX="{VIEW[0]}" startCamPosY="{VIEW[1]}">
+{back}
 {sh}
 	<dad/>
 	<boyfriend/>
@@ -127,7 +134,7 @@ def main():
     for f in SHADERS:
         write(p("shaders", f + ".frag"), open(os.path.join(HERE, f + ".frag")).read())
     write(p("data", "weeks", "weeks", "aethos-week-one.xml"), '<!DOCTYPE codename-engine-week>\n<week name="WRETCHED JERALD" chars=",," sprite="week1" bgColor="#3A0A12">\n\t<song>' + SONG + '</song>\n</week>\n')
-    write(p("data", "config", "modpack.ini"), '[Common]\nNAME="Aethos (working title)"\nDESCRIPTION="Test build: one song. ' + CREDIT + '"\nAUTHOR=""\nVERSION="0.4.0"\nAPI_VERSION=3\n\n[Flags]\nDISABLE_WARNING_SCREEN=true\nDISABLE_LANGUAGES=true\n')
+    write(p("data", "config", "modpack.ini"), '[Common]\nNAME="Aethos (working title)"\nDESCRIPTION="Test build: one song. ' + CREDIT + '"\nAUTHOR=""\nVERSION="0.5.0"\nAPI_VERSION=3\n\n[Flags]\nDISABLE_WARNING_SCREEN=true\nDISABLE_LANGUAGES=true\n')
     write(p("CREDITS.txt"), CREDITS)
     out = os.path.join(PRIV, "Aethos-Test-Codename.zip")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:

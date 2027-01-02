@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Mixes two backgrounds: the piano, horns and crystal of the first stand in front of the houses and sky of the second.
 
-mix_backgrounds.py PIANO.png HOUSES.png OUT.png      (outlines below are traced for the 2000x1191 piano picture)
+mix_backgrounds.py PIANO.png HOUSES.png OUT.png [LAYERDIR STATIC]   (the sky is made from the plain static picture STATIC; LAYERDIR also gets sky, land and front as separate pictures)
+     (outlines below are traced for the 2000x1191 piano picture)
 """
 import sys
 
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw
-from scipy.ndimage import gaussian_filter as blur
 
 A = np.array(Image.open(sys.argv[1]).convert("RGB")).astype(np.float32) / 255
 B = np.array(Image.open(sys.argv[2]).convert("RGB")).astype(np.float32) / 255
@@ -78,6 +78,19 @@ land = land * (Y < 1000)[..., None]
 u, v = (X - 985) / W, (Y - 470) / H
 glow = (np.exp(-np.abs(v) / .17) * np.exp(-(u / .30) ** 2))[..., None]
 lum = back @ np.array([.3, .59, .11], np.float32)
+if len(sys.argv) > 5:                                             # the plain static picture, laid out in overlapping tiles
+    st = cv2.cvtColor(cv2.imread(sys.argv[5]), cv2.COLOR_BGR2GRAY).astype(np.float32) / 255
+    st = cv2.resize(st, None, fx=1.06, fy=1.06, interpolation=cv2.INTER_CUBIC)[6:-6, 6:-6]
+    th, tw = st.shape
+    full, pick = np.zeros((H, W), np.float32), np.random.default_rng(7)
+    for j, y0 in enumerate(range(0, H, th - 40)):
+        for i, x0 in enumerate(range(0, W, tw - 40)):
+            t = st[:, ::-1] if (i + j) % 2 else st
+            t = t[:H - y0, :W - x0]
+            h, w = t.shape
+            m = np.minimum(np.clip((np.arange(w) + 1) / 40, 0, 1)[None] if x0 else 1, np.clip((np.arange(h) + 1) / 40, 0, 1)[:, None] if y0 else 1)
+            full[y0:y0 + h, x0:x0 + w] = np.where(pick.random((h, w)) < m, t, full[y0:y0 + h, x0:x0 + w])
+    lum = full * 1.06
 sky = np.clip(lum[..., None] * 1.18 - .03, 0, 1) * np.array([1.0, .48, .78]) * (.62 + .50 * np.clip(Y / 420, 0, 1))[..., None]
 sky = 1 - (1 - np.clip(sky, 0, 1)) * (1 - glow * np.array([.95, .34, .74]))
 r, g, b = back[..., 0], back[..., 1], back[..., 2]
@@ -85,6 +98,10 @@ ground = np.stack([r * 1.24, g * .74, b * .80 + r * .20], -1)
 ground = np.clip(ground, 0, 1) ** 1.22 * 1.06
 near = np.clip((Y - 560) / 110, 0, 1)[..., None] * np.exp(-(u / .16) ** 2)[..., None]
 ground = ground * (1 + .55 * near * np.array([1, .2, 1.1]))       # the piano's own glow on the dirt right behind it
+if len(sys.argv) > 4:
+    for name, c, m in (("sky", sky, None), ("land", ground, land), ("front", clean, alpha)):
+        q = np.clip(c, 0, 1) if m is None else np.dstack([np.clip(c, 0, 1) * (m > .004), m])
+        Image.fromarray((q * 255 + .5).astype("uint8")).resize((2360, 1405), Image.LANCZOS).save(f"{sys.argv[4]}/{name}.png")
 back = sky * (1 - land) + ground * land
 
 out = back * (1 - alpha) + clean * alpha
