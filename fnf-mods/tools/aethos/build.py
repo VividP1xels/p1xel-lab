@@ -41,11 +41,11 @@ SONG, CHAR, PLAYER, STAGE = "aethos-voiles", "aethos-wretched-jerald", "marvy-bo
 SING = (("idle", "idle"), ("singLEFT", "left"), ("singDOWN", "down"), ("singUP", "up"), ("singRIGHT", "right"))
 MISS = tuple((f"sing{d}miss", "miss" + d.lower()) for d in ("LEFT", "DOWN", "UP", "RIGHT")) + tuple((d, "missdown") for d in ("firstDeath", "deathLoop", "deathConfirm"))
 # id: (puppet, animations, where the feet go, what the camera looks at, where the engine puts that side, bar colour)
-SHADOWS = (("shadow-dad", 18, 838), ("shadow-bf", 820, 842))
+SHADOWS = (("shadow-dad", 18, 815), ("shadow-bf", 790, 812))      # 480 x 160 each, drawn around the feet at (240, 100)
 # the background, back to front: (name, scroll speed). It was drawn 2360 wide with its top left corner at STAGE_AT, seen from VIEW.
 LAYERS, STAGE_AT, VIEW, ZOOM = (("sky", .80), ("land", .90), ("front", 1)), (-535, 18), (645, 742), .64
-CAST = {CHAR: (puppets.JERALD, SING, (258, 876), (560, 735), (100, 100), "B0202C"),
-        PLAYER: (puppets.MARVIN, SING + MISS, (1030, 876), (730, 745), (770, 100), "C8553A")}
+CAST = {CHAR: (puppets.JERALD, SING, (258, 915), (560, 735), (100, 100), "B0202C"),
+        PLAYER: (puppets.MARVIN, SING + MISS, (1030, 912), (730, 745), (770, 100), "C8553A")}
 
 
 def p(*a):
@@ -84,10 +84,15 @@ def stage():
     for n, _ in LAYERS:
         im = Image.open(os.path.join(PRIV, "stage", n + ".png"))
         im.save(p("images", "stages", STAGE, n + ".png"))
-    y, x = np.mgrid[-1:1:60j, -1:1:400j]                          # soft shadow under each puppet
-    a = np.clip(1 - np.hypot(x, y), 0, 1) ** 1.3 * 215
-    Image.fromarray(np.dstack([np.zeros((60, 400, 3)), a]).astype(np.uint8), "RGBA").save(p("images", "stages", STAGE, "shadow.png"))
-    sh = "\n".join(f'\t<sprite name="{n}" x="{x}" y="{y}" sprite="shadow"/>' for n, x, y in SHADOWS)
+    y, x = np.mgrid[0:160, 0:480].astype(float)                   # a dark spot under each foot, and a soft one around both
+    for (name, _, _), feet in zip(SHADOWS, (((72, -46, 66, 15), (-78, -6, 72, 17), (-120, -34, 95, 18)), ((-48, -40, 58, 14), (62, 0, 62, 16), (95, -14, 50, 15)))):
+        light = 1 - .62 * np.clip(1.15 - np.hypot((x - 240) / 215, (y - 84) / 62), 0, 1)
+        for i, (fx, fy, rx, ry) in enumerate(feet):
+            d = np.hypot((x - 240 - fx) / rx, np.where(y > 100 + fy, .62, 1) * (y - 100 - fy) / ry)      # longer towards us: the light is behind them
+            light *= 1 - (.88 if i < 2 else .45) * np.clip(1.35 - d, 0, 1) ** 1.1
+        rim = np.clip(np.minimum(np.minimum(x, 479 - x) / 40, np.minimum(y, 159 - y) / 14), 0, 1)
+        Image.fromarray(np.dstack([np.zeros((160, 480, 3)), (1 - light).clip(0, 1) * rim * 245]).astype(np.uint8), "RGBA").save(p("images", "stages", STAGE, name + ".png"))
+    sh = "\n".join(f'\t<sprite name="{n}" x="{x}" y="{y}" sprite="{n}"/>' for n, x, y in SHADOWS)
     back = "\n".join('\t<sprite name="%s" x="%d" y="%d" sprite="%s" scroll="%s"/>' % (n, *layer_at(k), n, k) for n, k in LAYERS)
     write(p("data", "stages", STAGE + ".xml"), f"""<!DOCTYPE codename-engine-stage>
 <stage zoom="{ZOOM}" name="{STAGE}" folder="stages/{STAGE}/" startCamPosX="{VIEW[0]}" startCamPosY="{VIEW[1]}">

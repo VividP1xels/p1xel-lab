@@ -19,7 +19,8 @@ void main() {
 	float behind = 2.0 - solid(uv - dir * 3.0) - solid(uv - dir * 7.0);
 	vec3 light = mix(mix(vec3(0.95, 0.24, 0.78), vec3(1.0, 0.30, 0.52), warm), vec3(1.0, 0.13, 0.07), mood);
 	float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
-	c.rgb += light * c.a * open / 3.0 * (0.34 + 0.9 * l) * (1.0 + 0.7 * mood + 0.9 * pulse);
-	c.rgb *= 1.0 - 0.16 * behind;
+	c.rgb += light * c.a * open / 3.0 * (0.34 + 0.9 * l) * (1.0 + 0.5 * mood + 0.6 * pulse);
+	c.rgb *= 1.0 - 0.22 * behind;
+	c.rgb *= mix(vec3(0.90, 0.76, 0.86), vec3(0.92, 0.80, 0.78), mood); // the pink air tints them too
 	gl_FragColor = vec4(min(c.rgb, vec3(c.a)), c.a);
 }

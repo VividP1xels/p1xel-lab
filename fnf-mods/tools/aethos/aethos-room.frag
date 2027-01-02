@@ -46,22 +46,23 @@ void main() {
 		live = 1.0 - (1.0 - clamp(live, 0.0, 1.0)) * (1.0 - glow * vec3(0.95, 0.34, 0.74));
 		c = mix(c, live, flick);
 		vec2 d = (uv - vec2(0.4925, 0.40)) * vec2(1.3, 2.6);
-		c += vec3(0.60, 0.10, 0.38) * exp(-dot(d, d) * 7.0) * (0.16 + 0.05 * sin(t * 1.1) + 0.30 * pulse);
+		c += vec3(0.60, 0.10, 0.38) * exp(-dot(d, d) * 7.0) * (0.16 + 0.05 * sin(t * 1.1) + 0.16 * pulse);
 	} else if (part < 1.5) {
 		// the crack through the house burns
 		vec2 d = (uv - vec2(0.352, 0.385)) * vec2(1.68, 1.0);
 		float burn = exp(-dot(d, d) * 110.0) * (0.70 + 0.30 * sin(t * 2.3) * sin(t * 3.7 + 1.0) + 0.18 * hash(vec2(frame, 2.0)) * flick);
-		c += vec3(1.0, 0.16, 0.05) * burn * (0.38 + 0.60 * pulse) * src.a * smoothstep(0.03, 0.30, l);
+		c += vec3(1.0, 0.16, 0.05) * burn * (0.38 + 0.45 * pulse) * src.a * smoothstep(0.03, 0.30, l);
 	} else {
 		// bright edges flare on the beat; the crystal glows slowly by itself
 		float edge = smoothstep(0.45, 0.95, max(c.r, c.b));
-		c += c * edge * (0.05 + 0.32 * pulse);
+		c += c * edge * 0.16 * pulse;
 		vec2 d = (at - vec2(0.493, 0.365)) * vec2(1.68, 1.0);
-		c += c * vec3(1.0, 0.35, 0.95) * exp(-dot(d, d) * 55.0) * (0.22 + 0.16 * sin(t * 1.6) + 0.45 * pulse);
+		c += c * vec3(1.0, 0.35, 0.95) * exp(-dot(d, d) * 55.0) * (0.14 + 0.12 * sin(t * 1.6) + 0.28 * pulse);
 	}
 
 	// red: pinks and purples drain to blood and ember
 	vec3 blood = vec3(c.r * 1.08 + c.b * 0.10, c.g * 0.62 + l * 0.04, c.b * 0.34);
-	c = mix(c, blood * (part < 0.5 ? 0.50 : 0.74), mood);
+	c = mix(c, blood * (part < 0.5 ? 0.62 : 0.84), mood);
+	c *= part < 0.5 ? 0.60 : (part < 1.5 ? 0.70 : 0.76);
 	gl_FragColor = vec4(clamp(c, 0.0, 1.0) * step(0.001, src.a), src.a);
 }
