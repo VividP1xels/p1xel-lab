@@ -21,6 +21,6 @@ void main() {
 	float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
 	c.rgb += light * c.a * open / 3.0 * (0.34 + 0.9 * l) * (1.0 + 0.5 * mood + 0.6 * pulse);
 	c.rgb *= 1.0 - 0.22 * behind;
-	c.rgb *= mix(vec3(0.90, 0.76, 0.86), vec3(0.92, 0.80, 0.78), mood); // the pink air tints them too
+	c.rgb *= mix(vec3(0.96, 0.85, 0.92), vec3(0.96, 0.87, 0.85), mood); // the pink air tints them too
 	gl_FragColor = vec4(min(c.rgb, vec3(c.a)), c.a);
 }

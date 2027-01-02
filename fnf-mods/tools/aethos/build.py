@@ -41,11 +41,11 @@ SONG, CHAR, PLAYER, STAGE = "aethos-voiles", "aethos-wretched-jerald", "marvy-bo
 SING = (("idle", "idle"), ("singLEFT", "left"), ("singDOWN", "down"), ("singUP", "up"), ("singRIGHT", "right"))
 MISS = tuple((f"sing{d}miss", "miss" + d.lower()) for d in ("LEFT", "DOWN", "UP", "RIGHT")) + tuple((d, "missdown") for d in ("firstDeath", "deathLoop", "deathConfirm"))
 # id: (puppet, animations, where the feet go, what the camera looks at, where the engine puts that side, bar colour)
-SHADOWS = (("shadow-dad", 18, 815), ("shadow-bf", 790, 812))      # 480 x 160 each, drawn around the feet at (240, 100)
+SHADOWS = (("shadow-dad", 18, 831), ("shadow-bf", 790, 828))      # 480 x 160 each, drawn around the feet at (240, 100)
 # the background, back to front: (name, scroll speed). It was drawn 2360 wide with its top left corner at STAGE_AT, seen from VIEW.
 LAYERS, STAGE_AT, VIEW, ZOOM = (("sky", .80), ("land", .90), ("front", 1)), (-535, 18), (645, 742), .64
-CAST = {CHAR: (puppets.JERALD, SING, (258, 915), (560, 735), (100, 100), "B0202C"),
-        PLAYER: (puppets.MARVIN, SING + MISS, (1030, 912), (730, 745), (770, 100), "C8553A")}
+CAST = {CHAR: (puppets.JERALD, SING, (258, 931), (560, 735), (100, 100), "B0202C"),
+        PLAYER: (puppets.MARVIN, SING + MISS, (1030, 928), (730, 745), (770, 100), "C8553A")}
 
 
 def p(*a):

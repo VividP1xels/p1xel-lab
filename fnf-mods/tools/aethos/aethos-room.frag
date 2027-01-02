@@ -63,6 +63,6 @@ void main() {
 	// red: pinks and purples drain to blood and ember
 	vec3 blood = vec3(c.r * 1.08 + c.b * 0.10, c.g * 0.62 + l * 0.04, c.b * 0.34);
 	c = mix(c, blood * (part < 0.5 ? 0.62 : 0.84), mood);
-	c *= part < 0.5 ? 0.60 : (part < 1.5 ? 0.70 : 0.76);
+	c *= part < 0.5 ? 0.78 : (part < 1.5 ? 0.84 : 0.88);
 	gl_FragColor = vec4(clamp(c, 0.0, 1.0) * step(0.001, src.a), src.a);
 }
